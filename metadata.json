@@ -1,6 +1,0 @@
-{
-  "name": "Christmas Nightmare: The Nun's Curse",
-  "description": "Atmospheric survival horror experience set in snowbound St. Jude Parish featuring the Main Menu, interactive Flashlight Gameplay HUD, Full Escape Map, and Character Profile Codex.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

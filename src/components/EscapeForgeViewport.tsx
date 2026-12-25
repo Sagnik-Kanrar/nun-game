@@ -1,0 +1,772 @@
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import {
+  BookOpen,
+  Compass,
+  Flashlight,
+  Heart,
+  KeyRound,
+  Layers,
+  Map as MapIcon,
+  Pause,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { AssetManager } from '../engine/AssetManager';
+import { FirstPersonController } from '../engine/FirstPersonController';
+import { PostProcessingPipeline, type QualityTier } from '../engine/PostProcessing';
+import { buildEscapeScene, type BuiltScene } from '../engine/SceneBuilder';
+import { SpatialAudio } from '../engine/SpatialAudio';
+import { ALL_MAPS } from '../maps';
+import type { AssetManifest, EscapeMapDef, ThemeId } from '../types/map';
+import type { GameSettings } from '../types/game';
+import { renderFloorPlan } from '../ui/FloorPlanCanvas';
+import { useGameStore } from '../store/useGameStore';
+
+interface EscapeForgeViewportProps {
+  initialMapId?: string;
+  settings: GameSettings;
+  onUpdateSettings: (next: GameSettings) => void;
+  onOpenParishMap: () => void;
+  onOpenCodex: () => void;
+  onQuitToMenu: () => void;
+}
+
+export function EscapeForgeViewport({
+  initialMapId,
+  settings,
+  onUpdateSettings,
+  onOpenParishMap,
+  onOpenCodex,
+  onQuitToMenu,
+}: EscapeForgeViewportProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const minimapRef = useRef<HTMLCanvasElement | null>(null);
+  const largeFpRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [currentMap, setCurrentMap] = useState<EscapeMapDef>(
+    () => ALL_MAPS.find((m) => m.id === initialMapId) ?? ALL_MAPS[0]
+  );
+  const [loading, setLoading] = useState(true);
+  const [promptLabel, setPromptLabel] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ title: string; subtitle: string } | null>(null);
+  const [inventory, setInventory] = useState<string[]>([]);
+  const [objectiveText, setObjectiveText] = useState(currentMap.escapeObjective);
+
+  // Live HUD meters
+  const [stamina, setStamina] = useState(100);
+  const [beam, setBeam] = useState(100);
+  const [crouching, setCrouching] = useState(false);
+  const [sprinting, setSprinting] = useState(false);
+  const [flashlightOn, setFlashlightOn] = useState(true);
+  const [fpsText, setFpsText] = useState('FPS: --');
+
+  // Modals
+  const [showMaps, setShowMaps] = useState(false);
+  const [themeFilter, setThemeFilter] = useState<ThemeId | 'all'>('all');
+  const [showFloorPlan, setShowFloorPlan] = useState(false);
+  const [showManifest, setShowManifest] = useState(false);
+  const [manifest, setManifest] = useState<AssetManifest | null>(null);
+  const [showGraphics, setShowGraphics] = useState(false);
+  const {
+    quality,
+    bloomEnabled,
+    ssaoEnabled,
+    wireframe,
+    showColliders,
+    setQuality,
+    setBloomEnabled,
+    setSsaoEnabled,
+    setWireframe,
+    setShowColliders,
+  } = useGameStore();
+  const [inspectModal, setInspectModal] = useState<{ title: string; body: string } | null>(null);
+
+  // Engine refs
+  const engineRef = useRef<{
+    renderer: THREE.WebGLRenderer;
+    camera: THREE.PerspectiveCamera;
+    assets: AssetManager;
+    audio: SpatialAudio;
+    post: PostProcessingPipeline;
+    controller: FirstPersonController;
+    built: BuiltScene | null;
+    inventorySet: Set<string>;
+    mapStartTime: number;
+  } | null>(null);
+
+  const showFloorPlanRef = useRef(showFloorPlan);
+  showFloorPlanRef.current = showFloorPlan;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.45;
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 90);
+    const assets = new AssetManager(renderer);
+    const audio = new SpatialAudio();
+    audio.setMuted(!settings.audioEnabled);
+
+    const post = new PostProcessingPipeline(renderer, new THREE.Scene(), camera);
+    const controller = new FirstPersonController(
+      camera,
+      canvas,
+      (target) => {
+        setPromptLabel(target ? target.label.replace(/^\[E\]\s*/i, '') : null);
+      },
+      (on) => {
+        audio.playFlashlightClick();
+        setFlashlightOn(on);
+      }
+    );
+
+    engineRef.current = {
+      renderer,
+      camera,
+      assets,
+      audio,
+      post,
+      controller,
+      built: null,
+      inventorySet: new Set<string>(),
+      mapStartTime: performance.now(),
+    };
+
+    const onResize = () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      post.resize(window.innerWidth, window.innerHeight);
+    };
+    window.addEventListener('resize', onResize);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'KeyM') {
+        if (document.pointerLockElement) document.exitPointerLock();
+        setShowFloorPlan((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    let rafId = 0;
+    let prev = performance.now();
+    let fpsAcc = 0;
+    let fpsFrames = 0;
+    let hudTimer = 0;
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = (now - prev) / 1000;
+      prev = now;
+
+      const eng = engineRef.current;
+      if (!eng || !eng.built) return;
+
+      const { speed, sprinting: isSprint } = eng.controller.update(dt);
+      eng.audio.updateFootsteps(dt, speed, isSprint, currentMap.theme);
+
+      hudTimer += dt;
+      if (hudTimer >= 0.1) {
+        hudTimer = 0;
+        setStamina(Math.round(eng.controller.stamina));
+        setBeam(Math.round(eng.controller.beamBattery));
+        setCrouching(eng.controller.isCrouching);
+        setSprinting(isSprint && speed > 0.5);
+
+        const yaw = new THREE.Euler().setFromQuaternion(eng.camera.quaternion, 'YXZ').y;
+        if (minimapRef.current) {
+          renderFloorPlan(
+            minimapRef.current,
+            currentMap,
+            eng.camera.position.x,
+            eng.camera.position.z,
+            yaw,
+            eng.inventorySet,
+            false
+          );
+        }
+        if (showFloorPlanRef.current && largeFpRef.current) {
+          renderFloorPlan(
+            largeFpRef.current,
+            currentMap,
+            eng.camera.position.x,
+            eng.camera.position.z,
+            yaw,
+            eng.inventorySet,
+            true
+          );
+        }
+      }
+
+      const t = now * 0.001;
+      for (const d of eng.built.animatedDoors) {
+        const dfy = d.def.floorY ?? 0;
+        const dx = eng.camera.position.x - d.def.x;
+        const dz = eng.camera.position.z - d.def.z;
+        const dy = Math.abs(eng.camera.position.y - 1.68 - dfy);
+        const distSq = dx * dx + dz * dz;
+
+        if (!d.isOpen && !d.locked && dy < 1.2 && distSq < 2.25) {
+          d.isOpen = true;
+          d.targetAngle = Math.PI * 0.48;
+          d.collider.active = false;
+          eng.audio.playDoorOpen(currentMap.theme === 'bunker');
+        } else if (
+          !d.isOpen &&
+          d.locked &&
+          d.def.requiredItem &&
+          eng.inventorySet.has(d.def.requiredItem) &&
+          dy < 1.2 &&
+          distSq < 2.25
+        ) {
+          d.locked = false;
+          d.isOpen = true;
+          d.targetAngle = Math.PI * 0.48;
+          d.collider.active = false;
+          eng.audio.playDoorOpen(currentMap.theme === 'bunker');
+          setToast({ title: 'DOOR UNLOCKED', subtitle: `${d.def.label} (${d.def.requiredItem})` });
+          if (d.def.isExit) {
+            const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
+            if (document.pointerLockElement) document.exitPointerLock();
+            setInspectModal({
+              title: `ESCAPED: ${currentMap.name}`,
+              body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s.`,
+            });
+          }
+        }
+        d.currentAngle = THREE.MathUtils.lerp(d.currentAngle, d.targetAngle, Math.min(1, dt * 8));
+        d.pivot.rotation.y = d.currentAngle;
+      }
+
+      for (const al of eng.built.animatedLights) {
+        if (al.flicker === 'subtle') {
+          al.light.intensity = al.baseIntensity * (0.94 + Math.sin(t * 7 + al.phase) * 0.06);
+        } else if (al.flicker === 'broken') {
+          const s = Math.sin(t * 23 + al.phase) * Math.sin(t * 7.3 + al.phase);
+          al.light.intensity = s > 0.35 ? al.baseIntensity * 0.15 : al.baseIntensity;
+        } else if (al.flicker === 'emergency_pulse') {
+          al.light.intensity = al.baseIntensity * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.2 + al.phase)));
+        }
+      }
+
+      for (const pts of eng.built.dustSystems) {
+        pts.rotation.y += dt * 0.03;
+      }
+
+      for (let i = 0; i < eng.built.animatedCurtains.length; i++) {
+        eng.built.animatedCurtains[i].rotation.z = Math.sin(t * 1.4 + i) * 0.025;
+      }
+
+      if (eng.built.rainSystem) {
+        const attr = eng.built.rainSystem.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const arr = attr.array as Float32Array;
+        const fallSpeed = eng.built.rainSystem.isSnow ? 1.8 : 14.0;
+        for (let i = 1; i < arr.length; i += 3) {
+          arr[i] -= fallSpeed * dt;
+          if (arr[i] < 0) arr[i] = 16;
+        }
+        attr.needsUpdate = true;
+      }
+
+      for (const sp of eng.built.sparkSystems) {
+        sp.timer += dt;
+        sp.points.visible = Math.sin(t * 19) > 0.72;
+      }
+
+      eng.post.render(t);
+
+      fpsAcc += dt;
+      fpsFrames++;
+      if (fpsAcc >= 0.5) {
+        setFpsText(`FPS: ${Math.round(fpsFrames / fpsAcc)} · Tris: ${eng.renderer.info.render.triangles.toLocaleString()}`);
+        fpsAcc = 0;
+        fpsFrames = 0;
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onKeyDown);
+      audio.stopAmbience();
+      controller.dispose();
+      post.dispose();
+      engineRef.current?.built?.dispose();
+      renderer.dispose();
+    };
+  }, []);
+
+  // Load selected map into the active 3D engine
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      setObjectiveText(currentMap.escapeObjective);
+      setInventory([]);
+      eng.inventorySet.clear();
+      eng.mapStartTime = performance.now();
+
+      if (eng.built) {
+        eng.built.dispose();
+        eng.built = null;
+      }
+
+      const built = await buildEscapeScene(currentMap, eng.renderer, eng.assets, eng.audio, {
+        onPickupItem: (_id, name, desc) => {
+          eng.inventorySet.add(name);
+          setInventory(Array.from(eng.inventorySet));
+          setToast({ title: 'ITEM COLLECTED', subtitle: name });
+          setObjectiveText(`Unlocked! Head to the Exit with ${name}. (${desc})`);
+          window.setTimeout(() => setToast(null), 4000);
+        },
+        onInspect: (title, body) => {
+          if (document.pointerLockElement) document.exitPointerLock();
+          setInspectModal({ title, body });
+        },
+        onEscapeVictory: () => {
+          const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
+          if (document.pointerLockElement) document.exitPointerLock();
+          setInspectModal({
+            title: `ESCAPED: ${currentMap.name}`,
+            body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s.`,
+          });
+        },
+        onStatusToast: (msg) => {
+          setToast({ title: 'NOTICE', subtitle: msg });
+          window.setTimeout(() => setToast(null), 3500);
+        },
+        hasItem: (itemName) => eng.inventorySet.has(itemName),
+      });
+
+      if (cancelled) {
+        built.dispose();
+        return;
+      }
+
+      eng.built = built;
+      built.scene.add(eng.camera);
+      eng.post.setSceneAndCamera(built.scene, eng.camera);
+      eng.controller.setSpawn(currentMap.spawn.x, currentMap.spawn.y, currentMap.spawn.z, currentMap.spawn.yaw);
+      eng.controller.setColliders(built.colliders);
+      eng.controller.setWalkableSurfaces(built.walkables);
+      eng.controller.setInteractables(built.interactables);
+      eng.audio.startAmbience(currentMap.theme);
+      setLoading(false);
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentMap]);
+
+  const handleOpenManifest = async () => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    setShowManifest(true);
+    if (!manifest && engineRef.current) {
+      const m = await engineRef.current.assets.getManifest();
+      setManifest(m);
+    }
+  };
+
+  const filteredMaps = themeFilter === 'all' ? ALL_MAPS : ALL_MAPS.filter((m) => m.theme === themeFilter);
+
+  return (
+    <div className="relative w-screen h-screen overflow-hidden bg-[#464c56] text-[#eef2f6] select-none">
+      <canvas
+        ref={canvasRef}
+        onClick={() => {
+          if (!showMaps && !showFloorPlan && !showManifest && !showGraphics && !inspectModal) {
+            engineRef.current?.controller.requestPointerLock();
+          }
+        }}
+        className="block w-full h-full cursor-crosshair"
+      />
+
+      {/* Top-Left: Health + Objective Card */}
+      <div className="fixed top-5 left-5 flex flex-col gap-2 z-20 pointer-events-none">
+        <div className="flex items-center gap-2.5 bg-[#141820]/90 border border-white/15 rounded-md px-3 py-1.5 w-52">
+          <Heart className="w-3.5 h-3.5 text-[#e87a7a]" />
+          <div className="flex-1 h-1.5 bg-white/15 rounded overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-[#e07a7a] to-[#f29b9b] w-[82%]" />
+          </div>
+          <span className="text-[11px] font-bold">82%</span>
+        </div>
+        <div className="bg-[#141820]/90 border border-white/15 border-l-4 border-l-[#eab94e] rounded-md px-3.5 py-2.5 w-72">
+          <div className="flex justify-between items-center mb-1">
+            <span className="text-[10px] font-extrabold tracking-widest text-[#eab94e]">OBJECTIVE</span>
+            <span className="text-[11px] font-mono text-[#98a2b3]">{inventory.length > 0 ? '02 / 02' : '01 / 02'}</span>
+          </div>
+          <p className="text-xs font-semibold leading-snug">{objectiveText}</p>
+          <div className="mt-1 text-[11px] text-[#98a2b3]">{currentMap.name}</div>
+        </div>
+      </div>
+
+      {/* Top-Right: Menu & Controls + Item Collected Toast */}
+      <div className="fixed top-5 right-5 flex flex-col items-end gap-2.5 z-20">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              setShowMaps(true);
+            }}
+            className="flex items-center gap-1.5 bg-[#141820]/90 border border-[#eab94e]/60 text-[#eab94e] rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:bg-[#1e2532]"
+          >
+            <Layers className="w-3.5 h-3.5" /> Maps ({ALL_MAPS.length})
+          </button>
+          <button
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              setShowFloorPlan(true);
+            }}
+            className="flex items-center gap-1.5 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            <MapIcon className="w-3.5 h-3.5" /> Floor Plan [M]
+          </button>
+          <button
+            onClick={onOpenParishMap}
+            className="flex items-center gap-1.5 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            <Compass className="w-3.5 h-3.5" /> Parish Map
+          </button>
+          <button
+            onClick={onOpenCodex}
+            className="flex items-center gap-1.5 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            <BookOpen className="w-3.5 h-3.5" /> Codex
+          </button>
+          <button
+            onClick={handleOpenManifest}
+            className="bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            Manifest
+          </button>
+          <button
+            onClick={() => setShowGraphics(true)}
+            className="flex items-center gap-1 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => {
+              const next = !settings.audioEnabled;
+              onUpdateSettings({ ...settings, audioEnabled: next });
+              engineRef.current?.audio.setMuted(!next);
+            }}
+            className="bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            {settings.audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            onClick={onQuitToMenu}
+            title="Main Menu"
+            className="bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
+          >
+            <Pause className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {toast && (
+          <div className="flex items-center gap-2.5 bg-[#141820]/95 border border-[#eab94e]/70 rounded-md px-3.5 py-2">
+            <KeyRound className="w-4 h-4 text-[#eab94e]" />
+            <div>
+              <div className="text-[9px] font-extrabold tracking-widest text-[#eab94e]">{toast.title}</div>
+              <div className="text-xs font-semibold">{toast.subtitle}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Center Crosshair & [E] Prompt */}
+      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white/90 shadow pointer-events-none z-10" />
+      {promptLabel && (
+        <div className="fixed top-[calc(50%+28px)] left-1/2 -translate-x-1/2 flex items-center gap-2.5 bg-[#12161d]/95 border border-white/20 rounded-md px-4 py-2 text-xs font-bold tracking-wider uppercase pointer-events-none z-20">
+          <span className="inline-flex items-center justify-center w-5 h-5 bg-[#eab94e] text-[#141820] rounded font-black">E</span>
+          <span>{promptLabel}</span>
+        </div>
+      )}
+
+      {/* Bottom-Left: Stamina + [C] CROUCH / [SHIFT] RUN */}
+      <div className="fixed bottom-5 left-5 flex flex-col gap-2 z-15 pointer-events-none">
+        <div className="flex items-center gap-2.5 bg-[#141820]/90 border border-white/15 rounded-md px-3 py-1.5 w-52">
+          <span className="text-xs">🏃</span>
+          <div className="flex-1 h-1.5 bg-white/15 rounded overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-[#7ea8e8] to-[#b5d0ff]" style={{ width: `${stamina}%` }} />
+          </div>
+          <span className="text-[11px] font-bold">{stamina}%</span>
+        </div>
+        <div className="flex gap-2">
+          <span
+            className={`bg-[#141820]/90 border rounded px-2.5 py-1 text-[11px] font-bold ${
+              crouching ? 'border-[#eab94e] text-[#eab94e]' : 'border-white/15 text-[#98a2b3]'
+            }`}
+          >
+            [C] CROUCH
+          </span>
+          <span
+            className={`bg-[#141820]/90 border rounded px-2.5 py-1 text-[11px] font-bold ${
+              sprinting ? 'border-[#eab94e] text-[#eab94e]' : 'border-white/15 text-[#98a2b3]'
+            }`}
+          >
+            [SHIFT] RUN
+          </span>
+        </div>
+        <div className="text-[10px] text-white/60">{fpsText}</div>
+      </div>
+
+      {/* Bottom-Center: 4-Slot Hotbar */}
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 flex gap-2 z-15 pointer-events-none">
+        <div
+          className={`relative w-14 h-14 bg-[#141820]/90 rounded-md flex items-center justify-center ${
+            flashlightOn ? 'border-2 border-[#eab94e]' : 'border border-white/15'
+          }`}
+        >
+          <Flashlight className="w-5 h-5 text-[#eab94e]" />
+          <span className="absolute bottom-0.5 right-1.5 text-[10px] font-bold text-[#98a2b3]">1</span>
+        </div>
+        <div className="relative w-14 h-14 bg-[#141820]/90 border border-white/15 rounded-md flex items-center justify-center">
+          {inventory.length > 0 && <KeyRound className="w-5 h-5 text-[#eab94e]" />}
+          <span className="absolute bottom-0.5 right-1.5 text-[10px] font-bold text-[#98a2b3]">2</span>
+        </div>
+        <div className="relative w-14 h-14 bg-[#141820]/90 border border-white/15 rounded-md flex items-center justify-center">
+          <span className="absolute bottom-0.5 right-1.5 text-[10px] font-bold text-[#98a2b3]">3</span>
+        </div>
+        <div className="relative w-14 h-14 bg-[#141820]/90 border border-white/15 rounded-md flex items-center justify-center">
+          <span className="absolute bottom-0.5 right-1.5 text-[10px] font-bold text-[#98a2b3]">4</span>
+        </div>
+      </div>
+
+      {/* Bottom-Right: Minimap + [F] Beam */}
+      <div className="fixed bottom-5 right-5 flex flex-col items-end gap-2.5 z-15">
+        <div className="p-1.5 bg-[#141820]/90 border border-white/15 rounded-lg text-center">
+          <canvas ref={minimapRef} width={148} height={148} className="block rounded" />
+          <div className="text-[9px] tracking-wider text-[#98a2b3] mt-1">2D FLOOR PLAN [M]</div>
+        </div>
+        <div className="flex items-center gap-2.5 bg-[#141820]/90 border border-white/15 rounded-md px-3 py-2 w-44">
+          <Flashlight className="w-4 h-4 text-[#eab94e]" />
+          <div className="flex-1 flex flex-col gap-1">
+            <div className="flex justify-between text-[10px] font-bold">
+              <span>[F] BEAM</span>
+              <span>{beam}%</span>
+            </div>
+            <div className="h-1 bg-white/15 rounded overflow-hidden">
+              <div className="h-full bg-[#eab94e]" style={{ width: `${beam}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Loading Overlay */}
+      {loading && (
+        <div className="fixed inset-0 bg-[#121720]/92 flex items-center justify-center z-50">
+          <div className="text-center">
+            <div className="w-9 h-9 border-3 border-white/15 border-t-[#eab94e] rounded-full animate-spin mx-auto mb-3" />
+            <h2 className="text-lg font-bold">Loading {currentMap.name}...</h2>
+            <p className="text-xs text-[#98a2b3] mt-1">Streaming PBR textures & GLB 3D architecture</p>
+          </div>
+        </div>
+      )}
+
+      {/* Map Library Modal */}
+      {showMaps && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-5">
+          <div className="bg-[#121720] border border-white/15 rounded-xl p-5 w-[1000px] max-w-[96vw] max-h-[86vh] flex flex-col gap-3">
+            <div className="flex justify-between items-start">
+              <div>
+                <h2 className="text-lg font-bold">EscapeForge 3D Map Library ({ALL_MAPS.length})</h2>
+                <p className="text-xs text-[#98a2b3]">All 20 requested locations + curated variations with PBR materials & exteriors</p>
+              </div>
+              <button onClick={() => setShowMaps(false)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {(['all', 'mansion', 'hospital', 'bunker', 'hotel'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setThemeFilter(t)}
+                  className={`px-3 py-1.5 rounded text-xs font-bold uppercase cursor-pointer ${
+                    themeFilter === t ? 'bg-[#eab94e]/25 border border-[#eab94e] text-[#eab94e]' : 'bg-white/5 border border-white/10 text-[#98a2b3]'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 overflow-y-auto pr-1">
+              {filteredMaps.map((m) => (
+                <div
+                  key={m.id}
+                  onClick={() => {
+                    setShowMaps(false);
+                    setCurrentMap(m);
+                  }}
+                  className={`p-3 rounded-lg border cursor-pointer transition ${
+                    m.id === currentMap.id ? 'border-[#5ce08a] bg-white/5' : 'border-white/10 bg-white/[0.03] hover:border-[#eab94e]'
+                  }`}
+                >
+                  <div className="flex gap-1.5 flex-wrap mb-1.5">
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white/10">{m.theme}</span>
+                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white/10">{m.difficulty}</span>
+                  </div>
+                  <h3 className="text-sm font-bold">{m.name}</h3>
+                  <p className="text-xs text-[#98a2b3] mt-1">{m.subtitle}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Detailed Floor Plan Modal */}
+      {showFloorPlan && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-5">
+          <div className="bg-[#121720] border border-white/15 rounded-xl p-5 w-[720px] max-w-[96vw] flex flex-col gap-3">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-bold">{currentMap.name} — 2D Floor Plan</h2>
+              <button onClick={() => setShowFloorPlan(false)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <canvas ref={largeFpRef} width={680} height={460} className="w-full rounded-lg border border-white/10" />
+          </div>
+        </div>
+      )}
+
+      {/* Asset Manifest Modal */}
+      {showManifest && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-5">
+          <div className="bg-[#121720] border border-white/15 rounded-xl p-5 w-[980px] max-w-[96vw] max-h-[85vh] flex flex-col gap-3">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-lg font-bold">Verified Asset & Texture Manifest</h2>
+                <p className="text-xs text-[#98a2b3]">{manifest ? `${manifest.models.length} GLB models · ${manifest.textureSets.length} PBR texture sets` : 'Loading...'}</p>
+              </div>
+              <button onClick={() => setShowManifest(false)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="overflow-auto border border-white/10 rounded-lg">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-white/5 text-[#eab94e]">
+                  <tr>
+                    <th className="p-2">Asset</th>
+                    <th className="p-2">Category</th>
+                    <th className="p-2">Path</th>
+                    <th className="p-2">Tris</th>
+                    <th className="p-2">License</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {manifest?.models.map((m) => (
+                    <tr key={m.name} className="border-t border-white/5">
+                      <td className="p-2 font-semibold">{m.name}</td>
+                      <td className="p-2">{m.category}</td>
+                      <td className="p-2 font-mono">{m.filePath}</td>
+                      <td className="p-2">{m.triangles}</td>
+                      <td className="p-2">{m.license}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Graphics Settings Modal */}
+      {showGraphics && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-5">
+          <div className="bg-[#121720] border border-white/15 rounded-xl p-5 w-96 flex flex-col gap-4">
+            <div className="flex justify-between items-center">
+              <h2 className="text-base font-bold">Graphics & Post-Processing</h2>
+              <button onClick={() => setShowGraphics(false)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <label className="text-xs flex flex-col gap-1.5">
+              Quality Tier
+              <select
+                value={quality}
+                onChange={(e) => {
+                  const q = e.target.value as QualityTier;
+                  setQuality(q);
+                  engineRef.current?.post.setQuality(q);
+                }}
+                className="bg-[#1a2230] border border-white/15 rounded p-2 text-xs"
+              >
+                <option value="high">High (2x DPR, Shadows, Bloom)</option>
+                <option value="medium">Medium (1.5x DPR, Shadows, Bloom)</option>
+                <option value="performance">Performance (1x DPR, Fast)</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ssaoEnabled}
+                onChange={(e) => {
+                  setSsaoEnabled(e.target.checked);
+                  engineRef.current?.post.setSSAO(e.target.checked);
+                }}
+              />
+              Screen-Space Ambient Occlusion (SSAO)
+            </label>
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bloomEnabled}
+                onChange={(e) => {
+                  setBloomEnabled(e.target.checked);
+                  engineRef.current?.post.setBloom(e.target.checked);
+                }}
+              />
+              UnrealBloom Post-Processing
+            </label>
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={wireframe}
+                onChange={(e) => {
+                  setWireframe(e.target.checked);
+                  engineRef.current?.built?.setWireframe(e.target.checked);
+                }}
+              />
+              Wireframe Debug Mode
+            </label>
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showColliders}
+                onChange={(e) => {
+                  setShowColliders(e.target.checked);
+                  engineRef.current?.built?.setShowColliders(e.target.checked);
+                }}
+              />
+              Show Collision Boundaries
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Inspect / Victory Modal */}
+      {inspectModal && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-5">
+          <div className="bg-[#121720] border border-[#eab94e]/50 rounded-xl p-5 w-[440px] flex flex-col gap-3">
+            <div className="flex justify-between items-center">
+              <h2 className="text-base font-bold text-[#eab94e]">{inspectModal.title}</h2>
+              <button onClick={() => setInspectModal(null)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <p className="text-sm text-[#dce4ec] leading-relaxed">{inspectModal.body}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MainMenu } from './components/MainMenu';
-import { GameplayHUD } from './components/GameplayHUD';
+import { EscapeForgeViewport } from './components/EscapeForgeViewport';
 import { EscapeMapView } from './components/EscapeMapView';
 import { CharacterCodexView } from './components/CharacterCodexView';
 import { DEFAULT_PROGRESS, DEFAULT_SETTINGS } from './data/gameData';
@@ -17,6 +17,24 @@ function loadFromStorage<T>(key: string, fallback: T): T {
     return { ...fallback, ...(JSON.parse(raw) as Partial<T>) };
   } catch {
     return fallback;
+  }
+}
+
+function zoneTo3DMapId(zone: ZoneId): string {
+  switch (zone) {
+    case 'crypt':
+      return 'bunker-sublevel-09';
+    case 'orphanage':
+      return 'orphanage-abandoned';
+    case 'belltower':
+      return 'hotel-grand-overlook';
+    case 'village':
+      return 'cabin-mountain';
+    case 'mansion':
+    case 'forest':
+    case 'church':
+    default:
+      return 'mansion-blackwood-manor';
   }
 }
 
@@ -78,25 +96,6 @@ export default function App() {
     setScreen('gameplay');
   };
 
-  const handleObjectiveAdvance = (completedVestry: boolean, chapterCleared: boolean) => {
-    setProgress((prev) => {
-      if (!chapterCleared) {
-        return { ...prev, vestryUnlocked: completedVestry || prev.vestryUnlocked };
-      }
-      const nextCleared: ZoneId[] = prev.clearedZones.includes('church')
-        ? prev.clearedZones
-        : [...prev.clearedZones, 'church'];
-      return {
-        ...prev,
-        vestryUnlocked: true,
-        clearedZones: nextCleared,
-        activeZone: 'belltower',
-        currentChapter: Math.max(prev.currentChapter, 4),
-        unlockedChapters: Math.max(prev.unlockedChapters, 4),
-      };
-    });
-  };
-
   const handleResetProgress = () => {
     setProgress(DEFAULT_PROGRESS);
     setSettings(DEFAULT_SETTINGS);
@@ -104,16 +103,13 @@ export default function App() {
 
   if (screen === 'gameplay') {
     return (
-      <GameplayHUD
-        chapterId={progress.currentChapter}
-        zoneId={progress.activeZone}
+      <EscapeForgeViewport
+        initialMapId={zoneTo3DMapId(progress.activeZone)}
         settings={settings}
         onUpdateSettings={setSettings}
-        onOpenMap={() => navigateTo('map')}
+        onOpenParishMap={() => navigateTo('map')}
         onOpenCodex={() => navigateTo('codex')}
         onQuitToMenu={() => setScreen('menu')}
-        onResetProgress={handleResetProgress}
-        onObjectiveAdvance={handleObjectiveAdvance}
       />
     );
   }

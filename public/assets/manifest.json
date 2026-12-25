@@ -1,0 +1,1484 @@
+{
+  "version": "1.0.0",
+  "generator": "AAA-Escape-AssetForge",
+  "note": "All assets listed here are locally generated and verified on disk. Zero unimported or fabricated external assets.",
+  "textureSets": [
+    {
+      "name": "mansion_wood_parquet",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_wood_parquet/albedo.png",
+        "normal": "/assets/textures/mansion_wood_parquet/normal.png",
+        "roughness": "/assets/textures/mansion_wood_parquet/roughness.png",
+        "ao": "/assets/textures/mansion_wood_parquet/ao.png"
+      }
+    },
+    {
+      "name": "mansion_wallpaper_damask",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_wallpaper_damask/albedo.png",
+        "normal": "/assets/textures/mansion_wallpaper_damask/normal.png",
+        "roughness": "/assets/textures/mansion_wallpaper_damask/roughness.png",
+        "ao": "/assets/textures/mansion_wallpaper_damask/ao.png"
+      }
+    },
+    {
+      "name": "mansion_wainscoting",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_wainscoting/albedo.png",
+        "normal": "/assets/textures/mansion_wainscoting/normal.png",
+        "roughness": "/assets/textures/mansion_wainscoting/roughness.png",
+        "ao": "/assets/textures/mansion_wainscoting/ao.png"
+      }
+    },
+    {
+      "name": "mansion_plaster_ceiling",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_plaster_ceiling/albedo.png",
+        "normal": "/assets/textures/mansion_plaster_ceiling/normal.png",
+        "roughness": "/assets/textures/mansion_plaster_ceiling/roughness.png",
+        "ao": "/assets/textures/mansion_plaster_ceiling/ao.png"
+      }
+    },
+    {
+      "name": "mansion_marble_hearth",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_marble_hearth/albedo.png",
+        "normal": "/assets/textures/mansion_marble_hearth/normal.png",
+        "roughness": "/assets/textures/mansion_marble_hearth/roughness.png",
+        "ao": "/assets/textures/mansion_marble_hearth/ao.png"
+      }
+    },
+    {
+      "name": "mansion_velvet_crimson",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_velvet_crimson/albedo.png",
+        "normal": "/assets/textures/mansion_velvet_crimson/normal.png",
+        "roughness": "/assets/textures/mansion_velvet_crimson/roughness.png",
+        "ao": "/assets/textures/mansion_velvet_crimson/ao.png"
+      }
+    },
+    {
+      "name": "mansion_rug_persian",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/mansion_rug_persian/albedo.png",
+        "normal": "/assets/textures/mansion_rug_persian/normal.png",
+        "roughness": "/assets/textures/mansion_rug_persian/roughness.png",
+        "ao": "/assets/textures/mansion_rug_persian/ao.png"
+      }
+    },
+    {
+      "name": "hospital_tile_floor",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hospital_tile_floor/albedo.png",
+        "normal": "/assets/textures/hospital_tile_floor/normal.png",
+        "roughness": "/assets/textures/hospital_tile_floor/roughness.png",
+        "ao": "/assets/textures/hospital_tile_floor/ao.png"
+      }
+    },
+    {
+      "name": "hospital_wall_paint",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hospital_wall_paint/albedo.png",
+        "normal": "/assets/textures/hospital_wall_paint/normal.png",
+        "roughness": "/assets/textures/hospital_wall_paint/roughness.png",
+        "ao": "/assets/textures/hospital_wall_paint/ao.png"
+      }
+    },
+    {
+      "name": "hospital_ceiling_acoustic",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hospital_ceiling_acoustic/albedo.png",
+        "normal": "/assets/textures/hospital_ceiling_acoustic/normal.png",
+        "roughness": "/assets/textures/hospital_ceiling_acoustic/roughness.png",
+        "ao": "/assets/textures/hospital_ceiling_acoustic/ao.png"
+      }
+    },
+    {
+      "name": "hospital_metal_brushed",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hospital_metal_brushed/albedo.png",
+        "normal": "/assets/textures/hospital_metal_brushed/normal.png",
+        "roughness": "/assets/textures/hospital_metal_brushed/roughness.png",
+        "ao": "/assets/textures/hospital_metal_brushed/ao.png"
+      }
+    },
+    {
+      "name": "bunker_concrete_reinforced",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/bunker_concrete_reinforced/albedo.png",
+        "normal": "/assets/textures/bunker_concrete_reinforced/normal.png",
+        "roughness": "/assets/textures/bunker_concrete_reinforced/roughness.png",
+        "ao": "/assets/textures/bunker_concrete_reinforced/ao.png"
+      }
+    },
+    {
+      "name": "bunker_metal_floorplate",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/bunker_metal_floorplate/albedo.png",
+        "normal": "/assets/textures/bunker_metal_floorplate/normal.png",
+        "roughness": "/assets/textures/bunker_metal_floorplate/roughness.png",
+        "ao": "/assets/textures/bunker_metal_floorplate/ao.png"
+      }
+    },
+    {
+      "name": "bunker_steel_painted",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/bunker_steel_painted/albedo.png",
+        "normal": "/assets/textures/bunker_steel_painted/normal.png",
+        "roughness": "/assets/textures/bunker_steel_painted/roughness.png",
+        "ao": "/assets/textures/bunker_steel_painted/ao.png"
+      }
+    },
+    {
+      "name": "bunker_hazard_stripe",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/bunker_hazard_stripe/albedo.png",
+        "normal": "/assets/textures/bunker_hazard_stripe/normal.png",
+        "roughness": "/assets/textures/bunker_hazard_stripe/roughness.png",
+        "ao": "/assets/textures/bunker_hazard_stripe/ao.png"
+      }
+    },
+    {
+      "name": "hotel_carpet_ornate",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hotel_carpet_ornate/albedo.png",
+        "normal": "/assets/textures/hotel_carpet_ornate/normal.png",
+        "roughness": "/assets/textures/hotel_carpet_ornate/roughness.png",
+        "ao": "/assets/textures/hotel_carpet_ornate/ao.png"
+      }
+    },
+    {
+      "name": "hotel_wall_striped",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hotel_wall_striped/albedo.png",
+        "normal": "/assets/textures/hotel_wall_striped/normal.png",
+        "roughness": "/assets/textures/hotel_wall_striped/roughness.png",
+        "ao": "/assets/textures/hotel_wall_striped/ao.png"
+      }
+    },
+    {
+      "name": "hotel_wood_mahogany",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hotel_wood_mahogany/albedo.png",
+        "normal": "/assets/textures/hotel_wood_mahogany/normal.png",
+        "roughness": "/assets/textures/hotel_wood_mahogany/roughness.png",
+        "ao": "/assets/textures/hotel_wood_mahogany/ao.png"
+      }
+    },
+    {
+      "name": "hotel_tile_lobby",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/hotel_tile_lobby/albedo.png",
+        "normal": "/assets/textures/hotel_tile_lobby/normal.png",
+        "roughness": "/assets/textures/hotel_tile_lobby/roughness.png",
+        "ao": "/assets/textures/hotel_tile_lobby/ao.png"
+      }
+    },
+    {
+      "name": "exterior_stone_moss",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/exterior_stone_moss/albedo.png",
+        "normal": "/assets/textures/exterior_stone_moss/normal.png",
+        "roughness": "/assets/textures/exterior_stone_moss/roughness.png",
+        "ao": "/assets/textures/exterior_stone_moss/ao.png"
+      }
+    },
+    {
+      "name": "exterior_ground_mud",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/exterior_ground_mud/albedo.png",
+        "normal": "/assets/textures/exterior_ground_mud/normal.png",
+        "roughness": "/assets/textures/exterior_ground_mud/roughness.png",
+        "ao": "/assets/textures/exterior_ground_mud/ao.png"
+      }
+    },
+    {
+      "name": "brick_aged",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/brick_aged/albedo.png",
+        "normal": "/assets/textures/brick_aged/normal.png",
+        "roughness": "/assets/textures/brick_aged/roughness.png",
+        "ao": "/assets/textures/brick_aged/ao.png"
+      }
+    },
+    {
+      "name": "exterior_snow_ice",
+      "resolution": [
+        512,
+        512
+      ],
+      "maps": {
+        "albedo": "/assets/textures/exterior_snow_ice/albedo.png",
+        "normal": "/assets/textures/exterior_snow_ice/normal.png",
+        "roughness": "/assets/textures/exterior_snow_ice/roughness.png",
+        "ao": "/assets/textures/exterior_snow_ice/ao.png"
+      }
+    }
+  ],
+  "models": [
+    {
+      "name": "door_mansion_ornate",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/door_mansion_ornate.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1128,
+      "vertices": 1014,
+      "sizeBytes": 52044
+    },
+    {
+      "name": "door_hospital_double",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/door_hospital_double.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 444,
+      "vertices": 408,
+      "sizeBytes": 25176
+    },
+    {
+      "name": "door_bunker_blast",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/door_bunker_blast.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1236,
+      "vertices": 1110,
+      "sizeBytes": 57128
+    },
+    {
+      "name": "door_hotel_suite",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/door_hotel_suite.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 756,
+      "vertices": 672,
+      "sizeBytes": 36636
+    },
+    {
+      "name": "staircase_ornate",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/staircase_ornate.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1808,
+      "vertices": 1628,
+      "sizeBytes": 79844
+    },
+    {
+      "name": "pillar_classical",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/pillar_classical.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 280,
+      "vertices": 262,
+      "sizeBytes": 17068
+    },
+    {
+      "name": "armchair_victorian",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/armchair_victorian.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1024,
+      "vertices": 952,
+      "sizeBytes": 48816
+    },
+    {
+      "name": "sofa_chesterfield",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/sofa_chesterfield.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 916,
+      "vertices": 856,
+      "sizeBytes": 44424
+    },
+    {
+      "name": "chandelier_crystal",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/chandelier_crystal.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 2192,
+      "vertices": 1795,
+      "sizeBytes": 89840
+    },
+    {
+      "name": "fireplace_marble",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/fireplace_marble.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 836,
+      "vertices": 764,
+      "sizeBytes": 41276
+    },
+    {
+      "name": "bookshelf_filled",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/bookshelf_filled.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 9180,
+      "vertices": 8160,
+      "sizeBytes": 378860
+    },
+    {
+      "name": "cabinet_antique",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/cabinet_antique.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1320,
+      "vertices": 1030,
+      "sizeBytes": 55588
+    },
+    {
+      "name": "painting_framed",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/painting_framed.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 444,
+      "vertices": 408,
+      "sizeBytes": 24412
+    },
+    {
+      "name": "table_dining_ornate",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/table_dining_ornate.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 376,
+      "vertices": 376,
+      "sizeBytes": 21864
+    },
+    {
+      "name": "chair_wooden",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/chair_wooden.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 668,
+      "vertices": 632,
+      "sizeBytes": 33568
+    },
+    {
+      "name": "curtain_drape",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/curtain_drape.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1080,
+      "vertices": 880,
+      "sizeBytes": 47196
+    },
+    {
+      "name": "hospital_bed",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/hospital_bed.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1024,
+      "vertices": 958,
+      "sizeBytes": 49744
+    },
+    {
+      "name": "medical_monitor",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/medical_monitor.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 200,
+      "vertices": 212,
+      "sizeBytes": 15980
+    },
+    {
+      "name": "wheelchair",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/wheelchair.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 656,
+      "vertices": 632,
+      "sizeBytes": 34176
+    },
+    {
+      "name": "medical_cabinet",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/medical_cabinet.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 120,
+      "vertices": 120,
+      "sizeBytes": 11328
+    },
+    {
+      "name": "exam_table",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/exam_table.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 324,
+      "vertices": 288,
+      "sizeBytes": 19168
+    },
+    {
+      "name": "storage_cart",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/storage_cart.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 484,
+      "vertices": 478,
+      "sizeBytes": 26436
+    },
+    {
+      "name": "ceiling_light_fluorescent",
+      "category": "hospital",
+      "filePath": "/assets/models/hospital/ceiling_light_fluorescent.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 188,
+      "vertices": 188,
+      "sizeBytes": 14328
+    },
+    {
+      "name": "control_console",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/control_console.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 680,
+      "vertices": 547,
+      "sizeBytes": 33192
+    },
+    {
+      "name": "electrical_panel",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/electrical_panel.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 792,
+      "vertices": 532,
+      "sizeBytes": 34056
+    },
+    {
+      "name": "pipe_assembly",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/pipe_assembly.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 320,
+      "vertices": 356,
+      "sizeBytes": 21296
+    },
+    {
+      "name": "vent_duct",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/vent_duct.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 432,
+      "vertices": 384,
+      "sizeBytes": 23508
+    },
+    {
+      "name": "barrel_hazard",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/barrel_hazard.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 128,
+      "vertices": 140,
+      "sizeBytes": 12052
+    },
+    {
+      "name": "bunker_light_cage",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/bunker_light_cage.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 240,
+      "vertices": 171,
+      "sizeBytes": 14412
+    },
+    {
+      "name": "reception_counter",
+      "category": "hotel",
+      "filePath": "/assets/models/hotel/reception_counter.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 644,
+      "vertices": 475,
+      "sizeBytes": 29720
+    },
+    {
+      "name": "hotel_bed_queen",
+      "category": "hotel",
+      "filePath": "/assets/models/hotel/hotel_bed_queen.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 648,
+      "vertices": 576,
+      "sizeBytes": 32996
+    },
+    {
+      "name": "luggage_cart",
+      "category": "hotel",
+      "filePath": "/assets/models/hotel/luggage_cart.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 616,
+      "vertices": 471,
+      "sizeBytes": 28544
+    },
+    {
+      "name": "suitcase_vintage",
+      "category": "hotel",
+      "filePath": "/assets/models/hotel/suitcase_vintage.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 432,
+      "vertices": 384,
+      "sizeBytes": 23532
+    },
+    {
+      "name": "elevator_doors",
+      "category": "hotel",
+      "filePath": "/assets/models/hotel/elevator_doors.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 336,
+      "vertices": 312,
+      "sizeBytes": 20780
+    },
+    {
+      "name": "wall_sconce",
+      "category": "hotel",
+      "filePath": "/assets/models/hotel/wall_sconce.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 156,
+      "vertices": 150,
+      "sizeBytes": 12720
+    },
+    {
+      "name": "key_brass",
+      "category": "interactive",
+      "filePath": "/assets/models/interactive/key_brass.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 196,
+      "vertices": 196,
+      "sizeBytes": 13968
+    },
+    {
+      "name": "keycard_access",
+      "category": "interactive",
+      "filePath": "/assets/models/interactive/keycard_access.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 120,
+      "vertices": 120,
+      "sizeBytes": 11352
+    },
+    {
+      "name": "journal_note",
+      "category": "interactive",
+      "filePath": "/assets/models/interactive/journal_note.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 216,
+      "vertices": 192,
+      "sizeBytes": 14808
+    },
+    {
+      "name": "fuse_box_fuse",
+      "category": "interactive",
+      "filePath": "/assets/models/interactive/fuse_box_fuse.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 144,
+      "vertices": 162,
+      "sizeBytes": 12984
+    },
+    {
+      "name": "tree_dead_twisted",
+      "category": "exterior",
+      "filePath": "/assets/models/exterior/tree_dead_twisted.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 192,
+      "vertices": 222,
+      "sizeBytes": 14748
+    },
+    {
+      "name": "iron_fence_gate",
+      "category": "exterior",
+      "filePath": "/assets/models/exterior/iron_fence_gate.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 936,
+      "vertices": 996,
+      "sizeBytes": 49172
+    },
+    {
+      "name": "street_lamp_victorian",
+      "category": "exterior",
+      "filePath": "/assets/models/exterior/street_lamp_victorian.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 260,
+      "vertices": 272,
+      "sizeBytes": 17880
+    },
+    {
+      "name": "wine_rack_cellar",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/wine_rack_cellar.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 300,
+      "vertices": 306,
+      "sizeBytes": 19424
+    },
+    {
+      "name": "display_case_museum",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/display_case_museum.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 228,
+      "vertices": 216,
+      "sizeBytes": 16368
+    },
+    {
+      "name": "school_desk_chair",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/school_desk_chair.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 560,
+      "vertices": 536,
+      "sizeBytes": 29936
+    },
+    {
+      "name": "prison_cell_bars",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/prison_cell_bars.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 600,
+      "vertices": 648,
+      "sizeBytes": 33284
+    },
+    {
+      "name": "crate_wooden_debris",
+      "category": "bunker",
+      "filePath": "/assets/models/bunker/crate_wooden_debris.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 432,
+      "vertices": 384,
+      "sizeBytes": 22800
+    },
+    {
+      "name": "roof_gable_victorian",
+      "category": "architecture",
+      "filePath": "/assets/models/architecture/roof_gable_victorian.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 324,
+      "vertices": 288,
+      "sizeBytes": 19140
+    },
+    {
+      "name": "four_poster_bed",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/four_poster_bed.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 1272,
+      "vertices": 1176,
+      "sizeBytes": 59680
+    },
+    {
+      "name": "grandfather_clock",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/grandfather_clock.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 464,
+      "vertices": 452,
+      "sizeBytes": 26812
+    },
+    {
+      "name": "desk_with_drawers",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/desk_with_drawers.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 2268,
+      "vertices": 1458,
+      "sizeBytes": 80676
+    },
+    {
+      "name": "mirror_ornate",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/mirror_ornate.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 120,
+      "vertices": 120,
+      "sizeBytes": 11348
+    },
+    {
+      "name": "vase_decorative",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/vase_decorative.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 160,
+      "vertices": 102,
+      "sizeBytes": 10508
+    },
+    {
+      "name": "cobweb_corner",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/cobweb_corner.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 72,
+      "vertices": 144,
+      "sizeBytes": 10812
+    },
+    {
+      "name": "books_scattered",
+      "category": "mansion",
+      "filePath": "/assets/models/mansion/books_scattered.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 324,
+      "vertices": 288,
+      "sizeBytes": 19884
+    },
+    {
+      "name": "rock_boulder",
+      "category": "exterior",
+      "filePath": "/assets/models/exterior/rock_boulder.glb",
+      "license": "Original Procedural AssetForge Mesh (CC0-1.0)",
+      "source": "tools/asset_forge.py",
+      "textures": [
+        "bunker_hazard_stripe",
+        "bunker_steel_painted",
+        "hospital_metal_brushed",
+        "hotel_wood_mahogany",
+        "mansion_marble_hearth",
+        "mansion_velvet_crimson",
+        "mansion_wainscoting",
+        "mansion_wood_parquet"
+      ],
+      "lod": "LOD0 (Real-time Optimized)",
+      "triangles": 96,
+      "vertices": 63,
+      "sizeBytes": 8496
+    }
+  ]
+}
