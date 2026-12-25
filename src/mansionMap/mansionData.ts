@@ -1004,7 +1004,11 @@ export function resolveRoomAtPosition(x: number, y: number, z: number): MansionR
  * Shortest-path BFS over the mansion room connectivity graph.
  * Returns an ordered array of room IDs from startRoomId to targetRoomId.
  */
-export function findRoomPath(startRoomId: string, targetRoomId: string): string[] {
+export function findRoomPath(
+  startRoomId: string,
+  targetRoomId: string,
+  roomById: Record<string, MansionRoomDef> = ROOM_BY_ID
+): string[] {
   if (startRoomId === targetRoomId) return [startRoomId];
   const queue: string[][] = [[startRoomId]];
   const visited = new Set<string>([startRoomId]);
@@ -1012,7 +1016,7 @@ export function findRoomPath(startRoomId: string, targetRoomId: string): string[
   while (queue.length > 0) {
     const path = queue.shift()!;
     const current = path[path.length - 1];
-    const room = ROOM_BY_ID[current];
+    const room = roomById[current];
     if (!room) continue;
 
     for (const nextId of room.connections) {

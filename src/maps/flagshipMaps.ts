@@ -121,6 +121,19 @@ export const FLAGSHIP_MAPS: EscapeMapDef[] = [
         wallTex: 'brick_aged',
         ceilingTex: 'exterior_stone_moss',
       },
+      {
+        id: 'manor_basement',
+        name: 'Haunted Mansion Basement',
+        x: 7.5,
+        z: 10.5,
+        width: 8,
+        depth: 8,
+        height: 3.2,
+        floorY: -3.4,
+        floorTex: 'bunker_concrete_reinforced',
+        wallTex: 'exterior_stone_moss',
+        ceilingTex: 'bunker_concrete_reinforced',
+      },
     ],
     doors: [
       {
@@ -248,6 +261,10 @@ export const FLAGSHIP_MAPS: EscapeMapDef[] = [
       { model: 'wine_rack_cellar', x: 5.8, y: 0, z: 5.5, rotY: Math.PI / 2, collide: true, colliderSize: [0.5, 0.5] },
       { model: 'wine_rack_cellar', x: 9.2, y: 0, z: 6.2, rotY: -Math.PI / 2, collide: true, colliderSize: [0.5, 0.5] },
       { model: 'crate_wooden_debris', x: 7.5, y: 0, z: 7.0, collide: true, colliderSize: [0.5, 0.5] },
+      // Haunted Mansion Basement (-3.4m)
+      { model: 'prison_cell_bars', x: 5.5, y: -3.4, z: 12.5, collide: true, colliderSize: [1.2, 0.2] },
+      { model: 'barrel_hazard', x: 9.8, y: -3.4, z: 12.2, collide: true, colliderSize: [0.35, 0.35] },
+      { model: 'crate_wooden_debris', x: 9.5, y: -3.4, z: 8.8, collide: true, colliderSize: [0.5, 0.5] },
     ],
     lights: [
       { type: 'point', x: -2.4, y: 3.6, z: 7.2, color: '#ffbe70', intensity: 4.8, distance: 12, flicker: 'subtle' },
@@ -259,6 +276,7 @@ export const FLAGSHIP_MAPS: EscapeMapDef[] = [
       { type: 'point', x: 7.5, y: 2.9, z: -1.0, color: '#ffc882', intensity: 3.4, distance: 9, flicker: 'broken' },
       { type: 'point', x: 0, y: 2.9, z: -8.5, color: '#ffd194', intensity: 2.8, distance: 8, flicker: 'none' },
       { type: 'spot', x: -3.5, y: 2.8, z: -2.2, color: '#7da5e8', intensity: 4.0, distance: 9, target: [-0.5, 0, -1.5] },
+      { type: 'point', x: 7.5, y: -0.9, z: 10.5, color: '#dc2626', intensity: 1.4, distance: 9, flicker: 'emergency_pulse' },
     ],
     storytelling: [
       { type: 'papers', x: -7.2, y: 0, z: 1.9 },
@@ -277,10 +295,20 @@ export const FLAGSHIP_MAPS: EscapeMapDef[] = [
         z: -8.2,
         description: 'Heavy tarnished brass key engraved with the Blackwood crest.',
       },
+      {
+        id: 'battery_manor_basement',
+        name: 'Flashlight Battery (+45%)',
+        model: 'fuse_box_fuse',
+        x: 7.5,
+        y: -3.2,
+        z: 10.5,
+        description: 'Restores +45% flashlight battery charge.',
+      },
     ],
     walkables: [
       { minX: -3.5, maxX: -1.1, minZ: -3.05, maxZ: 1.6, yStart: 0, yEnd: 3.65, axis: 'z', dir: -1 },
       { minX: -3.85, maxX: 0.8, minZ: -4.95, maxZ: -3.05, yStart: 3.65, yEnd: 3.65, axis: 'flat' },
+      { minX: 6.2, maxX: 8.8, minZ: 5.5, maxZ: 9.0, yStart: 0, yEnd: -3.4, axis: 'z', dir: 1 },
     ],
     rugs: [
       { x: 0.6, z: 1.2, width: 3.2, depth: 4.6, tex: 'mansion_rug_persian' },
@@ -345,6 +373,19 @@ export const FLAGSHIP_MAPS: EscapeMapDef[] = [
         floorTex: 'hospital_tile_floor',
         wallTex: 'hospital_wall_paint',
         ceilingTex: 'hospital_ceiling_acoustic',
+      },
+      {
+        id: 'hospital_basement',
+        name: 'Sub-Basement Morgue',
+        x: 0,
+        z: -12,
+        width: 10,
+        depth: 8,
+        height: 3.2,
+        floorY: -3.4,
+        floorTex: 'bunker_concrete_reinforced',
+        wallTex: 'brick_aged',
+        ceilingTex: 'bunker_concrete_reinforced',
       },
     ],
     doors: [

@@ -440,6 +440,57 @@ export function generateMapVariations(): EscapeMapDef[] {
       props.push({ model: 'street_lamp_victorian', x: 2.5, y: 0, z: 7.5, collide: true, colliderSize: [0.3, 0.3] });
     }
 
+    // Add multi-floor architecture (2F Upper Floor, 3F Attic, B1 Basement) to every generated map
+    const anchor = topo.rooms[0];
+    const upperRoom: RoomDef = {
+      id: `${bp.id}-upper`,
+      name: `2F Upper Gallery`,
+      x: anchor.x,
+      z: anchor.z - 5,
+      width: 7,
+      depth: 7,
+      height: 3.4,
+      floorY: 3.6,
+      floorTex: tex.floor,
+      wallTex: tex.wall,
+      ceilingTex: tex.ceil,
+      wainscotTex: tex.wainscot,
+      windows: [{ wall: 'north', offset: 0, width: 1.5, height: 1.6, sillHeight: 0.9, moonlit: true }],
+    };
+    const atticRoom: RoomDef = {
+      id: `${bp.id}-attic`,
+      name: `3F Attic Loft`,
+      x: anchor.x,
+      z: anchor.z - 12,
+      width: 6,
+      depth: 6,
+      height: 3.0,
+      floorY: 7.2,
+      floorTex: tex.floor,
+      wallTex: tex.wall,
+      ceilingTex: tex.ceil,
+    };
+    const basementRoom: RoomDef = {
+      id: `${bp.id}-basement`,
+      name: `B1 Underground Sub-Level`,
+      x: anchor.x,
+      z: anchor.z - 6,
+      width: 8,
+      depth: 8,
+      height: 3.2,
+      floorY: -3.4,
+      floorTex: bp.theme === 'bunker' ? 'bunker_concrete_reinforced' : 'exterior_stone_moss',
+      wallTex: 'brick_aged',
+      ceilingTex: 'bunker_concrete_reinforced',
+    };
+
+    const allRooms = [...topo.rooms, upperRoom, atticRoom, basementRoom];
+    lights.push(
+      { type: 'point', x: upperRoom.x, y: 3.6 + 2.8, z: upperRoom.z, color: lightCfg.mainColor, intensity: 1.4, distance: 9, flicker: 'subtle' },
+      { type: 'point', x: atticRoom.x, y: 7.2 + 2.5, z: atticRoom.z, color: '#ffae66', intensity: 1.1, distance: 8, flicker: 'broken' },
+      { type: 'point', x: basementRoom.x, y: -3.4 + 2.7, z: basementRoom.z, color: '#dc2626', intensity: 1.3, distance: 9, flicker: 'emergency_pulse' }
+    );
+
     return {
       id: bp.id,
       name: bp.name,
@@ -455,11 +506,16 @@ export function generateMapVariations(): EscapeMapDef[] {
       spawn: topo.spawn,
       escapeObjective: `Search ${itemRoom.name} for the ${tex.itemName} to unlock the Exit.`,
       exterior,
-      rooms: topo.rooms,
+      rooms: allRooms,
       doors: topo.doors,
       props,
       lights,
       storytelling,
+      walkables: [
+        { minX: anchor.x - 1.5, maxX: anchor.x + 1.5, minZ: anchor.z - 5, maxZ: anchor.z - 1.5, yStart: 0, yEnd: 3.6, axis: 'z', dir: -1 },
+        { minX: anchor.x - 1.5, maxX: anchor.x + 1.5, minZ: anchor.z - 10, maxZ: anchor.z - 7, yStart: 3.6, yEnd: 7.2, axis: 'z', dir: -1 },
+        { minX: anchor.x + 1.8, maxX: anchor.x + 3.6, minZ: anchor.z - 6, maxZ: anchor.z - 2, yStart: 0, yEnd: -3.4, axis: 'z', dir: -1 },
+      ],
       items: [
         {
           id: `${bp.id}-key`,
@@ -469,6 +525,15 @@ export function generateMapVariations(): EscapeMapDef[] {
           y: 0.12,
           z: itemZ,
           description: `Required to unlock the exit in ${bp.name}.`,
+        },
+        {
+          id: `battery_${bp.id}`,
+          name: 'Flashlight Battery (+45%)',
+          model: 'fuse_box_fuse',
+          x: upperRoom.x,
+          y: 3.68,
+          z: upperRoom.z,
+          description: 'Restores +45% flashlight battery charge.',
         },
       ],
     };

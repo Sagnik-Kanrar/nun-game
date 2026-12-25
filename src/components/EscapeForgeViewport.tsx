@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { AssetManager } from '../engine/AssetManager';
+import { buildClaraGhostMesh, buildCursedSantaMesh } from '../engine/CharacterFactory';
 import { EvilNunAI, type NunState } from '../engine/EvilNunAI';
 import { FirstPersonController } from '../engine/FirstPersonController';
 import { PostProcessingPipeline, type QualityTier } from '../engine/PostProcessing';
@@ -33,6 +34,7 @@ interface EscapeForgeViewportProps {
   onUpdateSettings: (next: GameSettings) => void;
   onOpenParishMap: () => void;
   onOpenCodex: () => void;
+  onLevelComplete?: () => void;
   onQuitToMenu: () => void;
 }
 
@@ -42,6 +44,7 @@ export function EscapeForgeViewport({
   onUpdateSettings,
   onOpenParishMap,
   onOpenCodex,
+  onLevelComplete,
   onQuitToMenu,
 }: EscapeForgeViewportProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -89,7 +92,7 @@ export function EscapeForgeViewport({
     setWireframe,
     setShowColliders,
   } = useGameStore();
-  const [inspectModal, setInspectModal] = useState<{ title: string; body: string } | null>(null);
+  const [inspectModal, setInspectModal] = useState<{ title: string; body: string; isVictory?: boolean } | null>(null);
 
   // Engine refs
   const engineRef = useRef<{
@@ -101,6 +104,8 @@ export function EscapeForgeViewport({
     controller: FirstPersonController;
     built: BuiltScene | null;
     nunAI: EvilNunAI | null;
+    claraMesh: THREE.Group | null;
+    santaRig: ReturnType<typeof buildCursedSantaMesh> | null;
     inventorySet: Set<string>;
     mapStartTime: number;
     lastCheckpoint: { x: number; y: number; z: number; yaw: number };
@@ -155,6 +160,8 @@ export function EscapeForgeViewport({
       controller,
       built: null,
       nunAI: null,
+      claraMesh: null,
+      santaRig: null,
       inventorySet: new Set<string>(),
       mapStartTime: performance.now(),
       lastCheckpoint: { x: 0, y: 1.68, z: 10.5, yaw: 0 },
@@ -212,6 +219,22 @@ export function EscapeForgeViewport({
           setHeartbeat(nunRes.heartbeatIntensity);
           setNunState(nunRes.state);
         }
+      }
+
+      if (eng.claraMesh) {
+        const gt = now * 0.0015;
+        eng.claraMesh.position.y = eng.claraMesh.userData.baseY + Math.sin(gt * 1.8) * 0.08;
+        eng.claraMesh.rotation.y = Math.sin(gt * 0.6) * 0.35;
+      }
+      if (eng.santaRig) {
+        const st = now * 0.00055;
+        const r = 17.5;
+        const sx = Math.cos(st) * r;
+        const sz = Math.sin(st) * r;
+        eng.santaRig.group.position.set(sx, 0, sz);
+        eng.santaRig.group.rotation.y = -st;
+        eng.santaRig.leftArm.rotation.x = Math.sin(st * 14) * 0.35;
+        eng.santaRig.rightArm.rotation.x = -Math.sin(st * 14) * 0.25;
       }
 
       hudTimer += dt;
@@ -284,9 +307,11 @@ export function EscapeForgeViewport({
           if (d.def.isExit) {
             const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
             if (document.pointerLockElement) document.exitPointerLock();
+            onLevelComplete?.();
             setInspectModal({
               title: `ESCAPED: ${currentMap.name}`,
-              body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s.`,
+              body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s. The next connected level is now unlocked on the Escape Map!`,
+              isVictory: true,
             });
           }
         }
@@ -403,9 +428,11 @@ export function EscapeForgeViewport({
         onEscapeVictory: () => {
           const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
           if (document.pointerLockElement) document.exitPointerLock();
+          onLevelComplete?.();
           setInspectModal({
             title: `ESCAPED: ${currentMap.name}`,
-            body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s.`,
+            body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s. The next connected level is now unlocked on the Escape Map!`,
+            isVictory: true,
           });
         },
         onStatusToast: (msg) => {
@@ -422,6 +449,29 @@ export function EscapeForgeViewport({
 
       eng.built = built;
       eng.nunAI = new EvilNunAI(built.scene, currentMap.rooms, built.colliders);
+
+      // Spawn Clara (helpful spirit) near the 2nd room
+      const claraRoom = currentMap.rooms[Math.min(2, currentMap.rooms.length - 1)];
+      if (claraRoom) {
+        const { group: claraGroup } = buildClaraGhostMesh();
+        const cy = claraRoom.floorY ?? 0;
+        claraGroup.position.set(claraRoom.x + 1.4, cy, claraRoom.z - 1.2);
+        claraGroup.userData.baseY = cy;
+        built.scene.add(claraGroup);
+        eng.claraMesh = claraGroup;
+      } else {
+        eng.claraMesh = null;
+      }
+
+      // Spawn Cursed Santa patrolling exterior grounds if exterior exists
+      if (currentMap.exterior) {
+        const santa = buildCursedSantaMesh();
+        santa.group.position.set(17.5, 0, 0);
+        built.scene.add(santa.group);
+        eng.santaRig = santa;
+      } else {
+        eng.santaRig = null;
+      }
       eng.lastCheckpoint = { ...currentMap.spawn };
       setCaught(false);
       setHiding(false);
@@ -919,6 +969,18 @@ export function EscapeForgeViewport({
               <button onClick={() => setInspectModal(null)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <p className="text-sm text-[#dce4ec] leading-relaxed">{inspectModal.body}</p>
+            {inspectModal.isVictory && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInspectModal(null);
+                  onOpenParishMap();
+                }}
+                className="mt-1 w-full py-2.5 rounded-sm bg-[#93000a] hover:bg-[#b91c1c] text-white text-xs font-bold tracking-wider uppercase cursor-pointer"
+              >
+                Open Escape Map (Next Level Unlocked)
+              </button>
+            )}
           </div>
         </div>
       )}

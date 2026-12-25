@@ -20,14 +20,36 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { CHECKPOINTS, FLOOR_META, MANSION_ROOMS, ROOM_BY_ID } from './mansionData';
+import { FLOOR_META } from './mansionData';
+import type { SaveProgress, ZoneId } from '../types/game';
 import type { FloorFilterId } from './types';
-import { useMansionMapStore } from './useMansionMapStore';
+import { getAdaptedMapById, useMansionMapStore } from './useMansionMapStore';
 import { MansionScene3D } from './components/MansionScene3D';
 
+interface CampaignLevelDef {
+  level: number;
+  title: string;
+  mapId: string;
+  roomId: string;
+  zoneId: ZoneId;
+  subtitle: string;
+}
+
+const CAMPAIGN_LEVELS: CampaignLevelDef[] = [
+  { level: 1, title: 'Main Entrance', mapId: 'convent-haunted-sanctum', roomId: 'ground-entrance', zoneId: 'forest', subtitle: 'St. Jude Haunted Convent' },
+  { level: 2, title: 'Living Room', mapId: 'cabin-mountain', roomId: 'ground-living', zoneId: 'village', subtitle: 'Snowbound Timber Lodge' },
+  { level: 3, title: 'Library', mapId: 'school-boarding', roomId: 'ground-library', zoneId: 'orphanage', subtitle: 'Abandoned Boarding School' },
+  { level: 4, title: 'Kitchen', mapId: 'hospital-st-jude-ward', roomId: 'ground-kitchen', zoneId: 'church', subtitle: 'St. Jude Triage & Kitchen' },
+  { level: 5, title: 'Attic', mapId: 'mansion-blackwood-manor', roomId: 'attic-main', zoneId: 'mansion', subtitle: 'Blackwood Manor & Attic' },
+  { level: 6, title: 'Underground Prison', mapId: 'prison-underground', roomId: 'basement-prison', zoneId: 'belltower', subtitle: 'Cell Block C & Isolation' },
+  { level: 7, title: 'Secret Laboratory', mapId: 'lab-research', roomId: 'basement-lab', zoneId: 'crypt', subtitle: 'Abandoned Research Lab' },
+  { level: 8, title: 'Final Escape Chamber', mapId: 'bunker-sublevel-09', roomId: 'basement-escape', zoneId: 'crypt', subtitle: 'Sublevel 09 Escape Bunker' },
+];
+
 interface HauntedMansionMapProps {
+  progress?: SaveProgress;
   onClose: () => void;
-  onEnterGame?: () => void;
+  onSelectLevel?: (zoneId: ZoneId, chapterId: number, mapId: string) => void;
 }
 
 const FLOOR_BUTTONS: { id: FloorFilterId; label: string; sub: string }[] = [
@@ -38,7 +60,15 @@ const FLOOR_BUTTONS: { id: FloorFilterId; label: string; sub: string }[] = [
   { id: 'all', label: 'ALL FLOORS', sub: 'Cutaway View' },
 ];
 
-export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, onEnterGame }) => {
+export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({
+  progress,
+  onClose,
+  onSelectLevel,
+}) => {
+  const unlockedChapters = progress?.unlockedChapters ?? 1;
+  const currentChapter = progress?.currentChapter ?? 1;
+  const activeMapId = useMansionMapStore((s) => s.activeMapId);
+  const setActiveMapId = useMansionMapStore((s) => s.setActiveMapId);
   const activeFloor = useMansionMapStore((s) => s.activeFloor);
   const selectedRoomId = useMansionMapStore((s) => s.selectedRoomId);
   const currentRoomId = useMansionMapStore((s) => s.currentRoomId);
@@ -66,6 +96,15 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
 
   const [showObjectives, setShowObjectives] = useState(true);
 
+  const adapted = useMemo(() => getAdaptedMapById(activeMapId), [activeMapId]);
+
+  useEffect(() => {
+    const currentRoute = CAMPAIGN_LEVELS.find((l) => l.level === currentChapter);
+    if (currentRoute && currentRoute.mapId !== activeMapId) {
+      setActiveMapId(currentRoute.mapId);
+    }
+  }, [currentChapter]);
+
   // ESC key closes the map
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -78,16 +117,18 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
   }, [onClose]);
 
   const selectedRoom = useMemo(
-    () => (selectedRoomId ? ROOM_BY_ID[selectedRoomId] ?? null : null),
-    [selectedRoomId]
+    () => (selectedRoomId ? adapted.roomById[selectedRoomId] ?? null : null),
+    [selectedRoomId, adapted]
   );
 
-  const currentRoom = ROOM_BY_ID[currentRoomId];
-  const activeCheckpoint = CHECKPOINTS.find((c) => c.id === activeCheckpointId);
+  const currentRoom = adapted.roomById[currentRoomId];
+  const activeCheckpoint = adapted.checkpoints.find((c) => c.id === activeCheckpointId);
 
   const selectedCheckpoint = selectedRoom?.checkpointId
-    ? CHECKPOINTS.find((c) => c.id === selectedRoom.checkpointId)
+    ? adapted.checkpoints.find((c) => c.id === selectedRoom.checkpointId)
     : undefined;
+
+  const previewLevel = CAMPAIGN_LEVELS.find((l) => l.mapId === activeMapId) ?? CAMPAIGN_LEVELS[0];
 
   const isSelectedDiscovered = selectedRoom ? discoveredRoomIds.includes(selectedRoom.id) : false;
   const isSelectedUnlocked = selectedRoom ? unlockedRoomIds.includes(selectedRoom.id) : false;
@@ -144,24 +185,98 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-[#141821]/90 border border-[#374151] text-xs font-mono">
             <Compass className="w-3.5 h-3.5 text-[#ef4444]" />
             <span>
-              {discoveredRoomIds.length} / {MANSION_ROOMS.length} ROOMS
+              {adapted.rooms.length} ROOMS · {previewLevel.subtitle}
             </span>
           </div>
 
-          {onEnterGame && (
+          {onSelectLevel && previewLevel.level <= unlockedChapters && (
             <button
               type="button"
-              onClick={onEnterGame}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#93000a] hover:bg-[#b91c1c] text-white text-xs font-semibold tracking-wider transition-colors"
+              onClick={() => onSelectLevel(previewLevel.zoneId, previewLevel.level, previewLevel.mapId)}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-sm bg-[#93000a] hover:bg-[#b91c1c] text-white text-xs font-bold tracking-wider transition-colors shadow-[0_0_12px_rgba(239,68,68,0.4)]"
             >
-              <span>ENTER MANSION</span>
+              <span>PLAY LEVEL {previewLevel.level}</span>
             </button>
           )}
         </div>
       </header>
 
+      {/* CONNECTED CAMPAIGN LEVELS BAR (Level 1..6 Progression) */}
+      {onSelectLevel && (
+        <div className="relative z-20 px-4 md:px-6 py-2 bg-[#0b0f17]/90 border-b border-[#262b36] backdrop-blur-md">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#eec068] shrink-0 mr-1">
+              Connected Levels:
+            </span>
+            {CAMPAIGN_LEVELS.map((lvl) => {
+              const isCleared = lvl.level < unlockedChapters;
+              const isUnlocked = lvl.level <= unlockedChapters;
+              const isPreviewing = lvl.mapId === activeMapId;
+
+              return (
+                <button
+                  key={lvl.level}
+                  type="button"
+                  disabled={!isUnlocked}
+                  onClick={() => {
+                    if (!isUnlocked) return;
+                    if (isPreviewing) {
+                      onSelectLevel(lvl.zoneId, lvl.level, lvl.mapId);
+                    } else {
+                      setActiveMapId(lvl.mapId);
+                    }
+                  }}
+                  title={
+                    isUnlocked
+                      ? isPreviewing
+                        ? `Click again to play Level ${lvl.level}: ${lvl.subtitle}`
+                        : `Preview Level ${lvl.level}: ${lvl.subtitle}`
+                      : `Complete Level ${lvl.level - 1} to unlock`
+                  }
+                  className={`shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border text-left transition-all ${
+                    !isUnlocked
+                      ? 'bg-[#0f131a]/70 border-[#1f2430] text-[#6b7280] cursor-not-allowed opacity-70'
+                      : isPreviewing
+                      ? 'bg-[#93000a]/85 border-[#ef4444] text-white shadow-[0_0_10px_rgba(239,68,68,0.35)]'
+                      : isCleared
+                      ? 'bg-[#12261c]/85 border-[#22c55e]/60 text-[#bbf7d0] hover:border-[#4ade80]'
+                      : 'bg-[#141821] border-[#374151] hover:border-[#eec068] text-[#e5e7eb]'
+                  }`}
+                >
+                  {!isUnlocked ? (
+                    <Lock className="w-3.5 h-3.5 text-[#6b7280]" />
+                  ) : isCleared ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4ade80]" />
+                  ) : (
+                    <Target className="w-3.5 h-3.5 text-[#eec068]" />
+                  )}
+                  <div className="leading-tight">
+                    <div className="text-[11px] font-bold tracking-wide">
+                      LVL {lvl.level}: {lvl.subtitle}
+                    </div>
+                    <div className="text-[9px] opacity-75">
+                      {!isUnlocked
+                        ? `Locked (Clear Lvl ${lvl.level - 1})`
+                        : isPreviewing
+                        ? 'Previewing · Click Again to Play'
+                        : isCleared
+                        ? 'Completed · Click to Preview'
+                        : 'Unlocked · Click to Preview'}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* LEFT FLOATING PANEL: FLOOR SELECTOR + OBJECTIVE TRACKER */}
-      <aside className="absolute left-3 md:left-5 top-[72px] bottom-20 z-20 w-64 flex flex-col gap-3 pointer-events-none">
+      <aside
+        className={`absolute left-3 md:left-5 ${
+          onSelectLevel ? 'top-[132px]' : 'top-[72px]'
+        } bottom-20 z-20 w-64 flex flex-col gap-3 pointer-events-none`}
+      >
         {/* Floor Navigation */}
         <div className="pointer-events-auto rounded-sm bg-[#090c12]/88 border border-[#2d323e] backdrop-blur-md p-3 shadow-2xl">
           <div className="flex items-center justify-between mb-2">
@@ -183,6 +298,15 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
           <div className="flex flex-col gap-1.5">
             {FLOOR_BUTTONS.map((fb) => {
               const isActive = activeFloor === fb.id;
+              const floorCount =
+                fb.id === 'all'
+                  ? adapted.rooms.length
+                  : adapted.rooms.filter((r) => r.floor === fb.id).length;
+              const subText =
+                fb.id === 'all'
+                  ? `Cutaway · ${floorCount} Rooms`
+                  : `${fb.id === 'ground' ? 'F1' : fb.id === 'upper' ? 'F2' : fb.id === 'attic' ? 'F3' : 'B1'} · ${floorCount} ${floorCount === 1 ? 'Room' : 'Rooms'}`;
+
               return (
                 <button
                   key={fb.id}
@@ -195,7 +319,7 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
                   }`}
                 >
                   <span className="font-display text-xs font-bold tracking-wider">{fb.label}</span>
-                  <span className="text-[10px] font-mono text-[#9ca3af]">{fb.sub}</span>
+                  <span className="text-[10px] font-mono text-[#9ca3af]">{subText}</span>
                 </button>
               );
             })}
@@ -244,7 +368,7 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
           >
             <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#eec068] flex items-center gap-1.5">
               <Target className="w-3.5 h-3.5" />
-              Checkpoints ({completedCheckpointIds.length}/8)
+              Rooms ({adapted.checkpoints.length})
             </span>
             <span className="text-[10px] text-[#9ca3af]">{showObjectives ? 'Hide' : 'Show'}</span>
           </button>
@@ -258,7 +382,7 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
 
           {showObjectives && (
             <div className="flex-1 overflow-y-auto pr-1 space-y-1">
-              {CHECKPOINTS.map((cp) => {
+              {adapted.checkpoints.map((cp) => {
                 const isDone = completedCheckpointIds.includes(cp.id);
                 const isActive = activeCheckpointId === cp.id;
                 const isDiscovered = discoveredRoomIds.includes(cp.roomId);
@@ -301,7 +425,11 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
 
       {/* RIGHT FLOATING PANEL: ROOM INFORMATION */}
       {selectedRoom && (
-        <aside className="absolute right-3 md:right-5 top-[72px] bottom-20 z-20 w-72 md:w-80 flex flex-col rounded-sm bg-[#090c12]/90 border border-[#2d323e] backdrop-blur-md p-4 shadow-2xl overflow-y-auto">
+        <aside
+          className={`absolute right-3 md:right-5 ${
+            onSelectLevel ? 'top-[132px]' : 'top-[72px]'
+          } bottom-20 z-20 w-72 md:w-80 flex flex-col rounded-sm bg-[#090c12]/90 border border-[#2d323e] backdrop-blur-md p-4 shadow-2xl overflow-y-auto`}
+        >
           <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#262b36]">
             <div>
               <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-[#ef4444] font-semibold">
@@ -446,7 +574,7 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({ onClose, o
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {selectedRoom.connections.map((connId) => {
-                const target = ROOM_BY_ID[connId];
+                const target = adapted.roomById[connId];
                 if (!target) return null;
                 const targetUnlocked = unlockedRoomIds.includes(connId);
                 return (

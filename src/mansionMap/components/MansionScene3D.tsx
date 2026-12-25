@@ -2,13 +2,14 @@ import React, { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Grid } from '@react-three/drei';
 import * as THREE from 'three';
-import { CHECKPOINTS, FLOOR_META, MANSION_ROOMS } from '../mansionData';
-import { useMansionMapStore } from '../useMansionMapStore';
+import { FLOOR_META } from '../mansionData';
+import { getAdaptedMapById, useMansionMapStore } from '../useMansionMapStore';
 import { RoomModule } from './RoomModule';
 import { CameraRig } from './CameraRig';
 import { CheckpointBeacons, NavigationPathLine, PlayerBeacon } from './NavigationAndMarkers';
 
 const MansionContent: React.FC = () => {
+  const activeMapId = useMansionMapStore((s) => s.activeMapId);
   const activeFloor = useMansionMapStore((s) => s.activeFloor);
   const selectedRoomId = useMansionMapStore((s) => s.selectedRoomId);
   const hoveredRoomId = useMansionMapStore((s) => s.hoveredRoomId);
@@ -24,10 +25,12 @@ const MansionContent: React.FC = () => {
   const focusOnRoom = useMansionMapStore((s) => s.focusOnRoom);
   const hoverRoom = useMansionMapStore((s) => s.hoverRoom);
 
+  const adapted = useMemo(() => getAdaptedMapById(activeMapId), [activeMapId]);
+
   const visibleRooms = useMemo(() => {
-    if (activeFloor === 'all') return MANSION_ROOMS;
-    return MANSION_ROOMS.filter((r) => r.floor === activeFloor);
-  }, [activeFloor]);
+    if (activeFloor === 'all') return adapted.rooms;
+    return adapted.rooms.filter((r) => r.floor === activeFloor);
+  }, [adapted.rooms, activeFloor]);
 
   const gridY = activeFloor === 'all' ? -5.35 : FLOOR_META[activeFloor].elevation - 0.25;
 
@@ -72,7 +75,7 @@ const MansionContent: React.FC = () => {
       {/* Rooms */}
       {visibleRooms.map((room) => {
         const cp = room.checkpointId
-          ? CHECKPOINTS.find((c) => c.id === room.checkpointId)
+          ? adapted.checkpoints.find((c) => c.id === room.checkpointId)
           : undefined;
         let cpStatus: 'completed' | 'active' | 'danger' | 'undiscovered' | null = null;
         if (cp) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RoomDef } from '../types/map';
+import { createArticulatedHand, getCharacterMaterials } from './CharacterFactory';
 import type { AABB2D } from './FirstPersonController';
 import type { SpatialAudio } from './SpatialAudio';
 
@@ -25,6 +26,9 @@ export class EvilNunAI {
   private headGroup: THREE.Group;
   private rightArm: THREE.Group;
   private leftArm: THREE.Group;
+  private leftEyelid: THREE.Mesh;
+  private rightEyelid: THREE.Mesh;
+  private blinkTimer = 3.2;
   private eyeLight: THREE.PointLight;
   private colliders: AABB2D[] = [];
   private catchCooldown = 0;
@@ -33,33 +37,12 @@ export class EvilNunAI {
     this.colliders = colliders;
     this.group = new THREE.Group();
 
-    // Build Evil Nun 3D character mesh
-    const habitMat = new THREE.MeshStandardMaterial({
-      color: '#0e0f13',
-      roughness: 0.92,
-      metalness: 0.05,
-    });
-    const wimpleMat = new THREE.MeshStandardMaterial({
-      color: '#c9ccd1',
-      roughness: 0.85,
-      metalness: 0.02,
-    });
-    const skinMat = new THREE.MeshStandardMaterial({
-      color: '#b5afa6',
-      roughness: 0.72,
-      metalness: 0.02,
-    });
-    const eyeMat = new THREE.MeshStandardMaterial({
-      color: '#ff2b2b',
-      emissive: '#dc2626',
-      emissiveIntensity: 2.2,
-      roughness: 0.2,
-    });
-    const silverMat = new THREE.MeshStandardMaterial({
-      color: '#cbd5e1',
-      roughness: 0.28,
-      metalness: 0.88,
-    });
+    const mats = getCharacterMaterials();
+    const habitMat = mats.habitWool;
+    const wimpleMat = mats.wimpleLinen;
+    const skinMat = mats.skinPale;
+    const eyeMat = mats.eyeIrisDark;
+    const silverMat = mats.silver;
 
     // Habit skirt / lower robe (layered folds)
     const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.44, 1.16, 16), habitMat);
@@ -79,34 +62,43 @@ export class EvilNunAI {
     this.group.add(torso);
 
     // White collar / bib
-    const bib = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.22, 10), wimpleMat);
-    bib.position.y = 1.54;
+    const bib = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.22, 12), wimpleMat);
+    bib.position.set(0, 1.54, 0.02);
     this.group.add(bib);
 
-    // Silver crucifix pendant
+    // Silver crucifix pendant & rosary beads
     const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.02), silverMat);
-    crossV.position.set(0, 1.42, 0.24);
+    crossV.position.set(0, 1.42, 0.25);
     const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.02), silverMat);
-    crossH.position.set(0, 1.45, 0.24);
+    crossH.position.set(0, 1.45, 0.25);
     this.group.add(crossV, crossH);
 
     // Head + Veil + Facial Anatomy
     this.headGroup = new THREE.Group();
     this.headGroup.position.set(0, 1.76, 0.04);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 16), skinMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 18), skinMat);
     head.scale.set(0.92, 1.12, 1.0);
     head.castShadow = true;
     this.headGroup.add(head);
 
-    // Brow ridge & gaunt jaw silhouette
+    // Brow ridge, nose bridge, lips & gaunt jaw silhouette
     const brow = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.028, 0.06), skinMat);
     brow.position.set(0, 0.055, 0.115);
     this.headGroup.add(brow);
 
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.065, 6), skinMat);
+    nose.position.set(0, 0.005, 0.145);
+    nose.rotation.x = 0.35;
+    this.headGroup.add(nose);
+
     const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.09), skinMat);
     jaw.position.set(0, -0.09, 0.065);
     this.headGroup.add(jaw);
+
+    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.016, 0.02), mats.teeth);
+    teeth.position.set(0, -0.058, 0.118);
+    this.headGroup.add(teeth);
 
     const veil = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.26, 0.46, 14), habitMat);
     veil.position.set(0, -0.03, -0.04);
@@ -116,7 +108,7 @@ export class EvilNunAI {
     wimpleBand.position.set(0, 0.035, 0.035);
     this.headGroup.add(wimpleBand);
 
-    // Sunken eye sockets + glowing irises
+    // Sunken eye sockets, sclera, irises & blinking eyelids
     const socketMat = new THREE.MeshStandardMaterial({ color: '#1b1618', roughness: 0.9 });
     const leftSocket = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), socketMat);
     leftSocket.position.set(-0.048, 0.02, 0.118);
@@ -124,11 +116,23 @@ export class EvilNunAI {
     rightSocket.position.set(0.048, 0.02, 0.118);
     this.headGroup.add(leftSocket, rightSocket);
 
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
-    leftEye.position.set(-0.048, 0.02, 0.138);
-    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
-    rightEye.position.set(0.048, 0.02, 0.138);
+    const leftSclera = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), mats.eyeSclera);
+    leftSclera.position.set(-0.048, 0.02, 0.132);
+    const rightSclera = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), mats.eyeSclera);
+    rightSclera.position.set(0.048, 0.02, 0.132);
+    this.headGroup.add(leftSclera, rightSclera);
+
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), eyeMat);
+    leftEye.position.set(-0.048, 0.02, 0.142);
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), eyeMat);
+    rightEye.position.set(0.048, 0.02, 0.142);
     this.headGroup.add(leftEye, rightEye);
+
+    this.leftEyelid = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.012, 0.022), skinMat);
+    this.leftEyelid.position.set(-0.048, 0.034, 0.136);
+    this.rightEyelid = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.012, 0.022), skinMat);
+    this.rightEyelid.position.set(0.048, 0.034, 0.136);
+    this.headGroup.add(this.leftEyelid, this.rightEyelid);
 
     // Faint eerie red eye glow
     this.eyeLight = new THREE.PointLight('#dc2626', 0.45, 3.2, 2);
@@ -140,20 +144,20 @@ export class EvilNunAI {
     // Arms + Articulated Hands
     this.leftArm = new THREE.Group();
     this.leftArm.position.set(-0.25, 1.52, 0);
-    const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.52, 8), habitMat);
+    const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.52, 10), habitMat);
     lSleeve.position.y = -0.24;
-    const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.09, 0.04), skinMat);
-    lHand.position.y = -0.52;
-    this.leftArm.add(lSleeve, lHand);
+    const lHand = createArticulatedHand(skinMat, -1);
+    lHand.group.position.y = -0.52;
+    this.leftArm.add(lSleeve, lHand.group);
     this.group.add(this.leftArm);
 
     this.rightArm = new THREE.Group();
     this.rightArm.position.set(0.25, 1.52, 0);
-    const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.52, 8), habitMat);
+    const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.52, 10), habitMat);
     rSleeve.position.y = -0.24;
-    const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.09, 0.04), skinMat);
-    rHand.position.y = -0.52;
-    this.rightArm.add(rSleeve, rHand);
+    const rHand = createArticulatedHand(skinMat, 1);
+    rHand.group.position.y = -0.52;
+    this.rightArm.add(rSleeve, rHand.group);
 
     // Heavy wooden/iron ruler in right hand
     const ruler = new THREE.Mesh(
@@ -350,6 +354,16 @@ export class EvilNunAI {
     } else if (this.state === 'patrol') {
       this.headGroup.rotation.y = THREE.MathUtils.lerp(this.headGroup.rotation.y, 0, clampedDt * 5);
     }
+
+    // Natural blinking animation
+    this.blinkTimer -= clampedDt;
+    if (this.blinkTimer <= 0) {
+      this.blinkTimer = 2.6 + Math.random() * 3.5;
+    }
+    const isBlinking = this.blinkTimer < 0.14;
+    const lidY = isBlinking ? 0.02 : 0.034;
+    this.leftEyelid.position.y = THREE.MathUtils.lerp(this.leftEyelid.position.y, lidY, clampedDt * 24);
+    this.rightEyelid.position.y = THREE.MathUtils.lerp(this.rightEyelid.position.y, lidY, clampedDt * 24);
 
     this.eyeLight.intensity = this.state === 'chase' ? 1.4 : 0.45;
     const heartbeatIntensity =

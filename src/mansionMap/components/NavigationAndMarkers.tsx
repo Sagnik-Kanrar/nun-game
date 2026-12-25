@@ -2,8 +2,8 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
-import { CHECKPOINTS, MANSION_ROOMS, ROOM_BY_ID, findRoomPath } from '../mansionData';
-import { useMansionMapStore } from '../useMansionMapStore';
+import { findRoomPath } from '../mansionData';
+import { getAdaptedMapById, useMansionMapStore } from '../useMansionMapStore';
 
 export const PlayerBeacon: React.FC = () => {
   const worldPosition = useMansionMapStore((s) => s.worldPosition);
@@ -25,7 +25,9 @@ export const PlayerBeacon: React.FC = () => {
     }
   });
 
-  const currentRoom = ROOM_BY_ID[currentRoomId];
+  const activeMapId = useMansionMapStore((s) => s.activeMapId);
+  const adapted = useMemo(() => getAdaptedMapById(activeMapId), [activeMapId]);
+  const currentRoom = adapted.roomById[currentRoomId];
   if (activeFloor !== 'all' && currentRoom && currentRoom.floor !== activeFloor) {
     return null;
   }
@@ -58,6 +60,8 @@ export const PlayerBeacon: React.FC = () => {
 };
 
 export const CheckpointBeacons: React.FC = () => {
+  const activeMapId = useMansionMapStore((s) => s.activeMapId);
+  const adapted = useMemo(() => getAdaptedMapById(activeMapId), [activeMapId]);
   const activeFloor = useMansionMapStore((s) => s.activeFloor);
   const completedCheckpointIds = useMansionMapStore((s) => s.completedCheckpointIds);
   const activeCheckpointId = useMansionMapStore((s) => s.activeCheckpointId);
@@ -76,9 +80,9 @@ export const CheckpointBeacons: React.FC = () => {
 
   return (
     <group ref={groupRef}>
-      {CHECKPOINTS.map((cp) => {
+      {adapted.checkpoints.map((cp) => {
         if (activeFloor !== 'all' && cp.floor !== activeFloor) return null;
-        const room = ROOM_BY_ID[cp.roomId];
+        const room = adapted.roomById[cp.roomId];
         if (!room) return null;
 
         const isCompleted = completedCheckpointIds.includes(cp.id);
@@ -109,7 +113,7 @@ export const CheckpointBeacons: React.FC = () => {
       })}
 
       {/* Red danger-zone warning crystals */}
-      {MANSION_ROOMS.filter((r) => r.dangerZone).map((room) => {
+      {adapted.rooms.filter((r) => r.dangerZone).map((room) => {
         if (activeFloor !== 'all' && room.floor !== activeFloor) return null;
         return (
           <mesh
@@ -130,6 +134,8 @@ export const CheckpointBeacons: React.FC = () => {
 };
 
 export const NavigationPathLine: React.FC = () => {
+  const activeMapId = useMansionMapStore((s) => s.activeMapId);
+  const adapted = useMemo(() => getAdaptedMapById(activeMapId), [activeMapId]);
   const currentRoomId = useMansionMapStore((s) => s.currentRoomId);
   const selectedDestinationRoomId = useMansionMapStore((s) => s.selectedDestinationRoomId);
   const worldPosition = useMansionMapStore((s) => s.worldPosition);
@@ -139,7 +145,7 @@ export const NavigationPathLine: React.FC = () => {
 
   const points = useMemo(() => {
     if (!selectedDestinationRoomId || selectedDestinationRoomId === currentRoomId) return null;
-    const pathIds = findRoomPath(currentRoomId, selectedDestinationRoomId);
+    const pathIds = findRoomPath(currentRoomId, selectedDestinationRoomId, adapted.roomById);
     if (pathIds.length < 2) return null;
 
     const pts: [number, number, number][] = [
@@ -147,14 +153,14 @@ export const NavigationPathLine: React.FC = () => {
     ];
 
     for (let i = 1; i < pathIds.length; i++) {
-      const r = ROOM_BY_ID[pathIds[i]];
+      const r = adapted.roomById[pathIds[i]];
       if (!r) continue;
       if (activeFloor !== 'all' && r.floor !== activeFloor) continue;
       pts.push([r.bounds.x, r.floorY + 0.55, r.bounds.z]);
     }
 
     return pts.length >= 2 ? pts : null;
-  }, [currentRoomId, selectedDestinationRoomId, worldPosition, activeFloor]);
+  }, [currentRoomId, selectedDestinationRoomId, worldPosition, activeFloor, adapted]);
 
   useFrame((_, delta) => {
     const mat = (lineRef.current as unknown as { material?: { dashOffset: number } })?.material;
@@ -163,19 +169,57 @@ export const NavigationPathLine: React.FC = () => {
     }
   });
 
-  if (!points) return null;
+  const networkEdges = useMemo(() => {
+    const edges: Array<[[number, number, number], [number, number, number]]> = [];
+    const seen = new Set<string>();
+    for (const r of adapted.rooms) {
+      if (activeFloor !== 'all' && r.floor !== activeFloor) continue;
+      for (const connId of r.connections) {
+        const key = r.id < connId ? `${r.id}|${connId}` : `${connId}|${r.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const other = adapted.roomById[connId];
+        if (!other) continue;
+        if (activeFloor !== 'all' && other.floor !== activeFloor) continue;
+        edges.push([
+          [r.bounds.x, r.floorY + 0.35, r.bounds.z],
+          [other.bounds.x, other.floorY + 0.35, other.bounds.z],
+        ]);
+      }
+    }
+    return edges;
+  }, [adapted, activeFloor]);
+
+  if (!points && networkEdges.length === 0) return null;
 
   return (
-    <Line
-      ref={lineRef as never}
-      points={points}
-      color="#facc15"
-      lineWidth={3}
-      dashed
-      dashSize={0.7}
-      gapSize={0.45}
-      transparent
-      opacity={0.92}
-    />
+    <group>
+      {/* Full connected room-to-room routing network */}
+      {networkEdges.map((edge, idx) => (
+        <Line
+          key={`edge-${idx}`}
+          points={edge}
+          color="#60a5fa"
+          lineWidth={1.6}
+          transparent
+          opacity={0.45}
+        />
+      ))}
+
+      {/* Active highlighted navigation route from player to destination */}
+      {points && (
+        <Line
+          ref={lineRef as never}
+          points={points}
+          color="#facc15"
+          lineWidth={3.5}
+          dashed
+          dashSize={0.7}
+          gapSize={0.4}
+          transparent
+          opacity={0.96}
+        />
+      )}
+    </group>
   );
 };

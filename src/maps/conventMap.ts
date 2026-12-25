@@ -107,7 +107,53 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
         { wall: 'east', offset: 3, width: 1.4, height: 2.8, sillHeight: 1.1, moonlit: true },
       ],
     },
-    // 6. Haunted Attic (2F above North Church / Vestibule)
+    // 6. Upper Floor (2F)
+    {
+      id: 'upper_gallery',
+      name: '2F Choir Loft & Gallery',
+      x: 0,
+      z: 1,
+      width: 8,
+      depth: 10,
+      height: 3.5,
+      floorY: 3.6,
+      floorTex: 'mansion_wood_parquet',
+      wallTex: 'mansion_wallpaper_damask',
+      ceilingTex: 'mansion_plaster_ceiling',
+      windows: [
+        { wall: 'east', offset: 0, width: 1.4, height: 1.8, sillHeight: 0.9, moonlit: true },
+      ],
+    },
+    {
+      id: 'upper_dorm',
+      name: '2F Abandoned Dormitory',
+      x: -8.5,
+      z: 1,
+      width: 8,
+      depth: 8,
+      height: 3.5,
+      floorY: 3.6,
+      floorTex: 'mansion_wood_parquet',
+      wallTex: 'mansion_wallpaper_damask',
+      ceilingTex: 'mansion_plaster_ceiling',
+      windows: [
+        { wall: 'west', offset: 0, width: 1.5, height: 1.8, sillHeight: 0.9, moonlit: true },
+      ],
+    },
+    {
+      id: 'upper_nun',
+      name: "2F Nun's Private Room",
+      x: 8.5,
+      z: 1,
+      width: 8,
+      depth: 8,
+      height: 3.5,
+      floorY: 3.6,
+      floorTex: 'mansion_rug_persian',
+      wallTex: 'mansion_wallpaper_damask',
+      ceilingTex: 'mansion_plaster_ceiling',
+    },
+    // 7. Haunted Attic (3F above North Church / Gallery)
     {
       id: 'attic',
       name: 'Haunted Attic',
@@ -116,7 +162,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       width: 10,
       depth: 8,
       height: 3.4,
-      floorY: 3.8,
+      floorY: 7.2,
       floorTex: 'mansion_wood_parquet',
       wallTex: 'brick_aged',
       ceilingTex: 'mansion_plaster_ceiling',
@@ -269,8 +315,10 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
   ],
   walkables: [
-    // Stairs from Church Nave (z=-6, y=0) up to Attic (z=-6, y=3.8)
-    { minX: -2.2, maxX: 2.2, minZ: -9.5, maxZ: -5.5, yStart: 0, yEnd: 3.8, axis: 'z', dir: -1 },
+    // Stairs from Church Nave (y=0) up to 2F Choir Loft (y=3.6)
+    { minX: -2.2, maxX: 2.2, minZ: -6.5, maxZ: -2.5, yStart: 0, yEnd: 3.6, axis: 'z', dir: -1 },
+    // Stairs from 2F Choir Loft (y=3.6) up to 3F Attic (y=7.2)
+    { minX: -2.2, maxX: 2.2, minZ: -9.5, maxZ: -6.0, yStart: 3.6, yEnd: 7.2, axis: 'z', dir: -1 },
     // Stairs from Kitchen/Church down to Basement Prison (y=0 -> -3.4)
     { minX: -6.5, maxX: -3.5, minZ: -6.5, maxZ: -1.5, yStart: 0, yEnd: -3.4, axis: 'z', dir: -1 },
   ],
@@ -298,9 +346,13 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     { model: 'staircase_ornate', x: 0, y: 0, z: -7.5, rotY: Math.PI },
     { model: 'chandelier_crystal', x: 0, y: 5.2, z: 1.0 },
 
-    // Haunted Attic
-    { model: 'crate_wooden_debris', x: -3.2, y: 3.8, z: -11.5, collide: true },
-    { model: 'cabinet_antique', x: 3.6, y: 3.8, z: -12.0, rotY: -Math.PI / 2, collide: true, inspectText: 'Dusty attic wardrobe. Press [H] to hide.' },
+    // Haunted Attic (3F)
+    { model: 'crate_wooden_debris', x: -3.2, y: 7.2, z: -11.5, collide: true },
+    { model: 'cabinet_antique', x: 3.6, y: 7.2, z: -12.0, rotY: -Math.PI / 2, collide: true, inspectText: 'Dusty attic wardrobe. Press [H] to hide.' },
+    // 2F Upper Floor Props
+    { model: 'cabinet_antique', x: 11.2, y: 3.6, z: 1.0, rotY: -Math.PI / 2, collide: true, inspectText: "Sister Agatha's private wardrobe. Press [H] to hide." },
+    { model: 'four_poster_bed', x: 8.8, y: 3.6, z: -1.5, collide: true, colliderSize: [1.0, 1.2] },
+    { model: 'school_desk_chair', x: -8.5, y: 3.6, z: 1.0, collide: true, colliderSize: [0.5, 0.5] },
 
     // Basement Prison
     { model: 'prison_cell_bars', x: -2.5, y: -3.4, z: -13.5, collide: true, colliderSize: [1.4, 0.3] },
@@ -350,7 +402,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       name: 'Warden Prison Key',
       model: 'key_brass',
       x: -2.0,
-      y: 3.85,
+      y: 7.25,
       z: -11.5,
       description: 'Found in the Haunted Attic. Unlocks the Ritual Chamber in the Basement.',
     },
@@ -396,7 +448,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       name: 'Flashlight Battery (+45%)',
       model: 'fuse_box_fuse',
       x: 1.5,
-      y: 3.85,
+      y: 7.25,
       z: -9.5,
       description: 'Restores +45% flashlight battery charge.',
     },

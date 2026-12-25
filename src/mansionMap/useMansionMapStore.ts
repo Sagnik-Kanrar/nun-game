@@ -1,11 +1,17 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { CHECKPOINTS, MANSION_ROOMS, ROOM_BY_ID, resolveRoomAtPosition } from './mansionData';
+import { ALL_MAPS } from '../maps';
+import { adaptEscapeMapTo3D, type AdaptedMapData } from './mapAdapter';
 import type {
   FloorFilterId,
   MansionMapBridge,
   PlayerTrackingState,
 } from './types';
+
+export function getAdaptedMapById(mapId: string): AdaptedMapData {
+  const def = ALL_MAPS.find((m) => m.id === mapId) ?? ALL_MAPS[0];
+  return adaptEscapeMapTo3D(def);
+}
 
 export interface CameraFocusRequest {
   target: [number, number, number];
@@ -14,6 +20,7 @@ export interface CameraFocusRequest {
 }
 
 interface MansionMapStoreState extends PlayerTrackingState {
+  activeMapId: string;
   activeFloor: FloorFilterId;
   selectedRoomId: string | null;
   hoveredRoomId: string | null;
@@ -23,6 +30,7 @@ interface MansionMapStoreState extends PlayerTrackingState {
   zoomStep: { delta: number; nonce: number } | null;
 
   // UI Actions
+  setActiveMapId: (mapId: string) => void;
   setActiveFloor: (floor: FloorFilterId) => void;
   selectRoom: (roomId: string | null) => void;
   hoverRoom: (roomId: string | null) => void;
@@ -43,33 +51,54 @@ interface MansionMapStoreState extends PlayerTrackingState {
   completeCheckpoint: (checkpointId: number) => void;
 }
 
-const INITIAL_DISCOVERED = ['ground-entrance', 'ground-staircase', 'ground-living'];
-const INITIAL_UNLOCKED_ROOMS = MANSION_ROOMS.filter((r) => !r.lockedByDefault).map((r) => r.id);
+const DEFAULT_ADAPTED = getAdaptedMapById('convent-haunted-sanctum');
+const INITIAL_DISCOVERED = DEFAULT_ADAPTED.rooms.map((r) => r.id);
+const INITIAL_UNLOCKED_ROOMS = DEFAULT_ADAPTED.rooms.filter((r) => !r.lockedByDefault).map((r) => r.id);
 
 const INITIAL_TRACKING: PlayerTrackingState = {
-  currentRoomId: 'ground-entrance',
-  worldPosition: [0, 0, 6],
+  currentRoomId: DEFAULT_ADAPTED.spawnRoomId,
+  worldPosition: [0, 0, 14.2],
   yaw: 0,
   discoveredRoomIds: INITIAL_DISCOVERED,
   unlockedRoomIds: INITIAL_UNLOCKED_ROOMS,
   unlockedDoorIds: [],
   collectedItemIds: ['item-flashlight'],
-  completedCheckpointIds: [1],
-  activeCheckpointId: 2,
-  selectedDestinationRoomId: 'ground-living',
+  completedCheckpointIds: [],
+  activeCheckpointId: 1,
+  selectedDestinationRoomId: DEFAULT_ADAPTED.rooms[DEFAULT_ADAPTED.rooms.length - 1]?.id ?? null,
 };
 
 export const useMansionMapStore = create<MansionMapStoreState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...INITIAL_TRACKING,
-      activeFloor: 'ground',
-      selectedRoomId: 'ground-entrance',
+      activeMapId: 'convent-haunted-sanctum',
+      activeFloor: 'all',
+      selectedRoomId: DEFAULT_ADAPTED.spawnRoomId,
       hoveredRoomId: null,
       basementTopDown: false,
       showSecretPassages: true,
       cameraFocus: null,
       zoomStep: null,
+
+      setActiveMapId: (mapId) => {
+        const adapted = getAdaptedMapById(mapId);
+        const def = ALL_MAPS.find((m) => m.id === mapId) ?? ALL_MAPS[0];
+        const allRoomIds = adapted.rooms.map((r) => r.id);
+        const unlockedIds = adapted.rooms.filter((r) => !r.lockedByDefault).map((r) => r.id);
+        set({
+          activeMapId: def.id,
+          activeFloor: 'all',
+          selectedRoomId: adapted.spawnRoomId,
+          currentRoomId: adapted.spawnRoomId,
+          worldPosition: [def.spawn.x, def.spawn.y - 1.68, def.spawn.z],
+          yaw: def.spawn.yaw,
+          discoveredRoomIds: allRoomIds,
+          unlockedRoomIds: unlockedIds,
+          activeCheckpointId: 1,
+          selectedDestinationRoomId: adapted.rooms[adapted.rooms.length - 1]?.id ?? null,
+        });
+      },
 
       setActiveFloor: (floor) =>
         set((state) => ({
@@ -86,7 +115,8 @@ export const useMansionMapStore = create<MansionMapStoreState>()(
       setShowSecretPassages: (show) => set({ showSecretPassages: show }),
 
       focusOnRoom: (roomId) => {
-        const room = ROOM_BY_ID[roomId];
+        const adapted = getAdaptedMapById(get().activeMapId);
+        const room = adapted.roomById[roomId];
         if (!room) return;
         const target: [number, number, number] = [room.bounds.x, room.floorY + 1.0, room.bounds.z];
         const position: [number, number, number] = [
@@ -122,9 +152,20 @@ export const useMansionMapStore = create<MansionMapStoreState>()(
         }),
 
       syncPlayerPosition: (worldX, worldY, worldZ, yaw) => {
-        const resolved = resolveRoomAtPosition(worldX, worldY, worldZ);
+        const adapted = getAdaptedMapById(get().activeMapId);
+        let resolvedId: string | null = null;
+        let bestDist = Infinity;
+        for (const r of adapted.rooms) {
+          const dy = Math.abs(worldY - r.floorY);
+          if (dy > 3.0) continue;
+          const d = Math.hypot(worldX - r.bounds.x, worldZ - r.bounds.z) + dy * 2;
+          if (d < bestDist) {
+            bestDist = d;
+            resolvedId = r.id;
+          }
+        }
         set((state) => {
-          const nextRoomId = resolved?.id ?? state.currentRoomId;
+          const nextRoomId = resolvedId ?? state.currentRoomId;
           const alreadyDiscovered = state.discoveredRoomIds.includes(nextRoomId);
           return {
             worldPosition: [worldX, worldY, worldZ],
@@ -170,12 +211,13 @@ export const useMansionMapStore = create<MansionMapStoreState>()(
 
       completeCheckpoint: (checkpointId) =>
         set((state) => {
+          const adapted = getAdaptedMapById(state.activeMapId);
           const completed = state.completedCheckpointIds.includes(checkpointId)
             ? state.completedCheckpointIds
             : [...state.completedCheckpointIds, checkpointId];
-          const nextCp = CHECKPOINTS.find((cp) => !completed.includes(cp.id))?.id ?? checkpointId;
-          const cpDef = CHECKPOINTS.find((cp) => cp.id === checkpointId);
-          const nextDest = CHECKPOINTS.find((cp) => cp.id === nextCp)?.roomId ?? state.selectedDestinationRoomId;
+          const nextCp = adapted.checkpoints.find((cp) => !completed.includes(cp.id))?.id ?? checkpointId;
+          const cpDef = adapted.checkpoints.find((cp) => cp.id === checkpointId);
+          const nextDest = adapted.checkpoints.find((cp) => cp.id === nextCp)?.roomId ?? state.selectedDestinationRoomId;
           return {
             completedCheckpointIds: completed,
             activeCheckpointId: nextCp,
@@ -188,7 +230,7 @@ export const useMansionMapStore = create<MansionMapStoreState>()(
         }),
     }),
     {
-      name: 'evil-nun-mansion-map-v1',
+      name: 'evil-nun-mansion-map-v2',
       partialize: (state) => ({
         currentRoomId: state.currentRoomId,
         worldPosition: state.worldPosition,

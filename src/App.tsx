@@ -20,23 +20,31 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-function zoneTo3DMapId(zone: ZoneId): string {
-  switch (zone) {
-    case 'crypt':
-      return 'bunker-sublevel-09';
-    case 'orphanage':
-      return 'orphanage-abandoned';
-    case 'belltower':
-      return 'hotel-grand-overlook';
-    case 'village':
-      return 'cabin-mountain';
-    case 'mansion':
-      return 'mansion-blackwood-manor';
-    case 'forest':
-    case 'church':
-    default:
-      return 'convent-haunted-sanctum';
+export const MANSION_LEVEL_ROUTES: Array<{
+  level: number;
+  title: string;
+  mapId: string;
+  roomId: string;
+  zoneId: ZoneId;
+  subtitle: string;
+}> = [
+  { level: 1, title: 'Main Entrance', mapId: 'convent-haunted-sanctum', roomId: 'ground-entrance', zoneId: 'forest', subtitle: 'St. Jude Haunted Convent' },
+  { level: 2, title: 'Living Room', mapId: 'cabin-mountain', roomId: 'ground-living', zoneId: 'village', subtitle: 'Snowbound Timber Lodge' },
+  { level: 3, title: 'Library', mapId: 'school-boarding', roomId: 'ground-library', zoneId: 'orphanage', subtitle: 'Abandoned Boarding School' },
+  { level: 4, title: 'Kitchen', mapId: 'hospital-st-jude-ward', roomId: 'ground-kitchen', zoneId: 'church', subtitle: 'St. Jude Triage & Kitchen Wing' },
+  { level: 5, title: 'Attic', mapId: 'mansion-blackwood-manor', roomId: 'attic-main', zoneId: 'mansion', subtitle: 'Blackwood Manor & Attic' },
+  { level: 6, title: 'Underground Prison', mapId: 'prison-underground', roomId: 'basement-prison', zoneId: 'belltower', subtitle: 'Cell Block C & Isolation' },
+  { level: 7, title: 'Secret Laboratory', mapId: 'lab-research', roomId: 'basement-lab', zoneId: 'crypt', subtitle: 'Abandoned Research Lab' },
+  { level: 8, title: 'Final Escape Chamber', mapId: 'bunker-sublevel-09', roomId: 'basement-escape', zoneId: 'crypt', subtitle: 'Sublevel 09 Escape Bunker' },
+];
+
+function zoneTo3DMapId(zone: ZoneId, chapterId?: number): string {
+  if (chapterId) {
+    const byLevel = MANSION_LEVEL_ROUTES.find((r) => r.level === chapterId);
+    if (byLevel) return byLevel.mapId;
   }
+  const byZone = MANSION_LEVEL_ROUTES.find((r) => r.zoneId === zone);
+  return byZone?.mapId ?? 'convent-haunted-sanctum';
 }
 
 export default function App() {
@@ -44,6 +52,9 @@ export default function App() {
   const [previousScreen, setPreviousScreen] = useState<ScreenView>('menu');
   const [progress, setProgress] = useState<SaveProgress>(() =>
     loadFromStorage(STORAGE_PROGRESS_KEY, DEFAULT_PROGRESS)
+  );
+  const [activeMapId, setActiveMapId] = useState<string>(() =>
+    zoneTo3DMapId(progress.activeZone, progress.currentChapter)
   );
   const [settings, setSettings] = useState<GameSettings>(() =>
     loadFromStorage(STORAGE_SETTINGS_KEY, DEFAULT_SETTINGS)
@@ -77,17 +88,43 @@ export default function App() {
     setProgress({
       ...DEFAULT_PROGRESS,
       currentChapter: 1,
-      unlockedChapters: Math.max(progress.unlockedChapters, 2),
+      unlockedChapters: 1,
+      clearedZones: [],
       activeZone: 'forest',
     });
-    setScreen('gameplay');
+    setActiveMapId(MANSION_LEVEL_ROUTES[0].mapId);
+    setPreviousScreen('menu');
+    setScreen('map');
+  };
+
+  const handleLevelComplete = () => {
+    setProgress((prev) => {
+      const currentIdx = MANSION_LEVEL_ROUTES.findIndex((r) => r.mapId === activeMapId);
+      const currentLevel = currentIdx >= 0 ? currentIdx + 1 : prev.currentChapter;
+      const nextLevel = Math.min(MANSION_LEVEL_ROUTES.length, currentLevel + 1);
+      const currentZone = MANSION_LEVEL_ROUTES[currentLevel - 1]?.zoneId ?? prev.activeZone;
+      const nextRoute = MANSION_LEVEL_ROUTES[nextLevel - 1];
+      const cleared = prev.clearedZones.includes(currentZone)
+        ? prev.clearedZones
+        : [...prev.clearedZones, currentZone];
+      return {
+        ...prev,
+        clearedZones: cleared,
+        unlockedChapters: Math.max(prev.unlockedChapters, nextLevel),
+        currentChapter: nextLevel,
+        activeZone: nextRoute?.zoneId ?? prev.activeZone,
+      };
+    });
   };
 
   const handleContinue = () => {
+    setActiveMapId(zoneTo3DMapId(progress.activeZone, progress.currentChapter));
     setScreen('gameplay');
   };
 
-  const handleSelectChapter = (chapterId: number, zoneId: ZoneId) => {
+  const handleSelectChapter = (chapterId: number, zoneId: ZoneId, mapId?: string) => {
+    const resolvedMapId = mapId ?? zoneTo3DMapId(zoneId, chapterId);
+    setActiveMapId(resolvedMapId);
     setProgress((prev) => ({
       ...prev,
       currentChapter: chapterId,
@@ -105,11 +142,12 @@ export default function App() {
   if (screen === 'gameplay') {
     return (
       <EscapeForgeViewport
-        initialMapId={zoneTo3DMapId(progress.activeZone)}
+        initialMapId={activeMapId}
         settings={settings}
         onUpdateSettings={setSettings}
         onOpenParishMap={() => navigateTo('map')}
         onOpenCodex={() => navigateTo('codex')}
+        onLevelComplete={handleLevelComplete}
         onQuitToMenu={() => setScreen('menu')}
       />
     );
@@ -120,7 +158,7 @@ export default function App() {
       <EscapeMapView
         progress={progress}
         onBack={() => setScreen(previousScreen === 'gameplay' ? 'gameplay' : 'menu')}
-        onEnterZone={(zoneId, chapterId) => handleSelectChapter(chapterId, zoneId)}
+        onEnterZone={(zoneId, chapterId, mapId) => handleSelectChapter(chapterId, zoneId, mapId)}
       />
     );
   }
