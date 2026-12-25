@@ -58,6 +58,11 @@ const SHARED_MATERIALS = {
     transparent: true,
     opacity: 0.75,
   }),
+  gothicBeam: new THREE.MeshStandardMaterial({ color: '#241710', roughness: 0.85 }),
+  gothicLamp: new THREE.MeshStandardMaterial({ color: '#c99a55', emissive: '#ff9a3c', emissiveIntensity: 1.4 }),
+  gothicFrame: new THREE.MeshStandardMaterial({ color: '#3b2a12', roughness: 0.6 }),
+  gothicCanvas: new THREE.MeshStandardMaterial({ color: '#15100d', roughness: 0.8 }),
+  gothicChain: new THREE.MeshStandardMaterial({ color: '#4a2c1c', roughness: 0.7, metalness: 0.6 }),
 };
 
 export const RoomModule: React.FC<RoomModuleProps> = React.memo(
@@ -181,6 +186,51 @@ export const RoomModule: React.FC<RoomModuleProps> = React.memo(
         <mesh position={[-width / 2 + wallThickness / 2, westH / 2, 0]} material={wallMat} castShadow receiveShadow>
           <boxGeometry args={[wallThickness, westH, depth]} />
         </mesh>
+
+        {/* Gothic Architectural Details (matching GothicDetails.ts: ceiling beams, sconces, paintings / basement chains) */}
+        {!isBasement && (
+          <group>
+            {Array.from({ length: Math.max(1, Math.floor(Math.max(width, depth) / 3.5)) }, (_, idx) => {
+              const alongX = width <= depth;
+              const run = alongX ? depth : width;
+              const count = Math.max(1, Math.floor(run / 3.5));
+              const off = -run / 2 + (run * (idx + 1)) / (count + 1);
+              return (
+                <mesh
+                  key={`beam-${idx}`}
+                  position={[alongX ? 0 : off, wallHeight - 0.1, alongX ? off : 0]}
+                  material={SHARED_MATERIALS.gothicBeam}
+                >
+                  <boxGeometry args={[alongX ? width - 0.3 : 0.16, 0.18, alongX ? 0.16 : depth - 0.3]} />
+                </mesh>
+              );
+            })}
+            {/* Wall Sconce Lamp */}
+            <mesh position={[0, wallHeight * 0.68, -depth / 2 + wallThickness + 0.08]} material={SHARED_MATERIALS.gothicLamp}>
+              <sphereGeometry args={[0.09, 8, 6]} />
+            </mesh>
+            {/* Framed Gothic Painting */}
+            <group position={[-width / 2 + wallThickness + 0.03, wallHeight * 0.6, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <mesh material={SHARED_MATERIALS.gothicFrame}>
+                <boxGeometry args={[0.85, 1.05, 0.04]} />
+              </mesh>
+              <mesh position={[0, 0, 0.025]} material={SHARED_MATERIALS.gothicCanvas}>
+                <planeGeometry args={[0.68, 0.88]} />
+              </mesh>
+            </group>
+          </group>
+        )}
+
+        {isBasement && (
+          <group>
+            {/* Hanging Rusted Basement Chains */}
+            {[-width * 0.25, width * 0.25].map((cx, ci) => (
+              <mesh key={`chain-${ci}`} position={[cx, wallHeight * 0.58, -depth / 2 + wallThickness + 0.06]} material={SHARED_MATERIALS.gothicChain}>
+                <cylinderGeometry args={[0.025, 0.025, wallHeight * 0.55, 6]} />
+              </mesh>
+            ))}
+          </group>
+        )}
 
         {/* Doors */}
         {room.doors.map((door) => {

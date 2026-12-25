@@ -642,19 +642,19 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({
         {/* Legend */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-3 px-3.5 py-2 rounded-sm bg-[#090c12]/88 border border-[#2d323e] backdrop-blur-md text-[11px]">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" /> Completed
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4ade80]" /> Escape Point
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]" /> Active Objective
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" /> Danger Zone
+            <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" /> Nun Patrol / Danger
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6]" /> Unexplored / Flooded
+            <span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]" /> Hiding Spot
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#475569]" /> Undiscovered
+            <span className="w-2.5 h-2.5 rounded-full bg-[#60a5fa]" /> Room Route
           </span>
           <span className="hidden lg:inline text-[#6b7280] pl-2 border-l border-[#2d323e]">
             LMB: Rotate · RMB: Pan · Wheel: Zoom · Dbl-Click: Focus · WASD/QE/RF

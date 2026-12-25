@@ -9,6 +9,7 @@ import type {
   WalkableSurfaceDef,
 } from '../types/map';
 import { AssetManager } from './AssetManager';
+import { addGothicDetails, brokenGlassTexture } from './GothicDetails';
 import type { AABB2D, InteractableTarget } from './FirstPersonController';
 import type { SpatialAudio } from './SpatialAudio';
 
@@ -193,6 +194,8 @@ export async function buildEscapeScene(
   for (const room of map.rooms) {
     await buildRoom(room, map.doors, scene, assets, colliders, walkables);
   }
+
+  addGothicDetails(scene, map, walkables);
 
   // 1b. Build Layered PBR Rugs
   if (map.rugs) {
@@ -826,7 +829,10 @@ async function buildRoom(
         winGroup.position.set(w.fixedCoord, floorY + win.sillHeight + win.height / 2, centerAlong);
         winGroup.rotation.y = Math.PI / 2;
       }
+      const glassTex = brokenGlassTexture();
       const glassMat = new THREE.MeshStandardMaterial({
+        map: glassTex,
+        emissiveMap: glassTex,
         color: win.moonlit ? '#88a8d8' : '#2a343b',
         emissive: win.moonlit ? '#3a5d94' : '#0b1014',
         emissiveIntensity: win.moonlit ? 1.15 : 0.25,

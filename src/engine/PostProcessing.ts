@@ -82,9 +82,9 @@ export class PostProcessingPipeline {
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(size.x, size.y),
-      0.32,
-      0.52,
-      0.84
+      0.36,
+      0.55,
+      0.78
     );
     this.gradePass = new ShaderPass(CinematicGradeShader);
     this.outputPass = new OutputPass();

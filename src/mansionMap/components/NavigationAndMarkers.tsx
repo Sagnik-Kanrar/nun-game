@@ -194,6 +194,40 @@ export const NavigationPathLine: React.FC = () => {
 
   return (
     <group>
+      {/* Nun Patrol Route (crimson dashed loop) */}
+      {adapted.patrolRoute.length >= 2 && (activeFloor === 'all' || activeFloor === 'ground') && (
+        <Line
+          points={adapted.patrolRoute}
+          color="#ef4444"
+          lineWidth={2.2}
+          dashed
+          dashSize={0.5}
+          gapSize={0.35}
+          transparent
+          opacity={0.78}
+        />
+      )}
+
+      {/* Hiding Spot Markers (cyan) */}
+      {adapted.hidingSpots
+        .filter((h) => activeFloor === 'all' || h.floor === activeFloor)
+        .map((h, i) => (
+          <mesh key={`hide-${i}`} position={[h.x, h.y + 0.9, h.z]}>
+            <boxGeometry args={[0.35, 0.55, 0.35]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={1.2} />
+          </mesh>
+        ))}
+
+      {/* Escape Point Markers (bright green) */}
+      {adapted.escapePoints
+        .filter((ep) => activeFloor === 'all' || ep.floor === activeFloor)
+        .map((ep, i) => (
+          <mesh key={`esc-${i}`} position={[ep.x, ep.y + 1.4, ep.z]}>
+            <coneGeometry args={[0.45, 0.9, 6]} />
+            <meshStandardMaterial color="#4ade80" emissive="#16a34a" emissiveIntensity={1.8} />
+          </mesh>
+        ))}
+
       {/* Full connected room-to-room routing network */}
       {networkEdges.map((edge, idx) => (
         <Line

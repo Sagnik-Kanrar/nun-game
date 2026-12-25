@@ -1,5 +1,31 @@
 import * as THREE from 'three';
 
+function createFlashlightCookie(): THREE.CanvasTexture {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const cx = size / 2;
+
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, size, size);
+
+  // Outer soft spill + concentric reflector ring + bright center hotspot
+  const outer = g.createRadialGradient(cx, cx, 8, cx, cx, cx);
+  outer.addColorStop(0.0, 'rgba(255, 248, 232, 1.0)');
+  outer.addColorStop(0.32, 'rgba(255, 238, 205, 0.72)');
+  outer.addColorStop(0.58, 'rgba(220, 205, 175, 0.25)');
+  outer.addColorStop(0.68, 'rgba(255, 242, 215, 0.42)');
+  outer.addColorStop(0.76, 'rgba(180, 170, 150, 0.14)');
+  outer.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  g.fillStyle = outer;
+  g.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class FlashlightRig {
   public root: THREE.Group;
   public spotLight: THREE.SpotLight;
@@ -27,15 +53,26 @@ export class FlashlightRig {
     sleeve.position.set(0.04, -0.05, 0.16);
     this.root.add(sleeve);
 
-    // Gloved hand gripping the flashlight
+    // Hand & fingers gripping the flashlight (matching FP reference)
     const handMat = new THREE.MeshStandardMaterial({
-      color: '#2b2422',
-      roughness: 0.85,
-      metalness: 0.05,
+      color: '#4a3a32',
+      roughness: 0.78,
+      metalness: 0.02,
     });
     const hand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.062, 0.095), handMat);
     hand.position.set(0.005, -0.005, 0.025);
     this.root.add(hand);
+
+    for (let f = 0; f < 4; f++) {
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0075, 0.048, 8), handMat);
+      finger.rotation.z = Math.PI / 2 - 0.2;
+      finger.position.set(-0.018, 0.018 - f * 0.009, 0.005 - f * 0.021);
+      this.root.add(finger);
+    }
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.008, 0.045, 8), handMat);
+    thumb.rotation.x = Math.PI / 2 - 0.35;
+    thumb.position.set(0.022, 0.028, -0.01);
+    this.root.add(thumb);
 
     // Metallic flashlight body
     const metalMat = new THREE.MeshStandardMaterial({
@@ -76,8 +113,9 @@ export class FlashlightRig {
     lens.position.set(0, 0.01, -0.174);
     this.root.add(lens);
 
-    // Physically realistic SpotLight with dynamic shadows & distance falloff
-    this.spotLight = new THREE.SpotLight(0xfff1d6, 26.0, 28, Math.PI / 5.2, 0.52, 1.45);
+    // Physically realistic SpotLight with concentric reflector cookie & dynamic shadows
+    this.spotLight = new THREE.SpotLight(0xfff1d6, 28.0, 30, Math.PI / 4.9, 0.48, 1.4);
+    this.spotLight.map = createFlashlightCookie();
     this.spotLight.castShadow = true;
     this.spotLight.shadow.mapSize.set(1024, 1024);
     this.spotLight.shadow.bias = -0.0004;

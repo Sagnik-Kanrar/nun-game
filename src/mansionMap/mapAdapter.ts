@@ -49,6 +49,9 @@ export interface AdaptedMapData {
   checkpoints: CheckpointDef[];
   availableFloors: SpecificFloorId[];
   spawnRoomId: string;
+  patrolRoute: [number, number, number][];
+  hidingSpots: Array<{ x: number; y: number; z: number; floor: SpecificFloorId }>;
+  escapePoints: Array<{ x: number; y: number; z: number; floor: SpecificFloorId; label: string }>;
 }
 
 /**
@@ -190,11 +193,49 @@ export function adaptEscapeMapTo3D(map: EscapeMapDef): AdaptedMapData {
     }
   }
 
+  // Nun patrol route (closed loop across non-spawn ground/main rooms)
+  const patrolRooms = rooms.filter((r) => r.id !== spawnRoomId && r.floor === 'ground').slice(0, 5);
+  const patrolRoute: [number, number, number][] = patrolRooms.map((r) => [
+    r.bounds.x,
+    r.floorY + 0.45,
+    r.bounds.z,
+  ]);
+  if (patrolRoute.length > 2) {
+    patrolRoute.push(patrolRoute[0]);
+  }
+
+  // Hiding spots from props
+  const hidingSpots = map.props
+    .filter(
+      (p) =>
+        p.model === 'cabinet_antique' ||
+        p.model === 'medical_cabinet' ||
+        p.model === 'desk_with_drawers'
+    )
+    .map((p) => {
+      const floor: SpecificFloorId =
+        p.y < -0.5 ? 'basement' : p.y >= 6.0 ? 'attic' : p.y >= 1.5 ? 'upper' : 'ground';
+      return { x: p.x, y: p.y, z: p.z, floor };
+    });
+
+  // Escape points from exit doors
+  const escapePoints = map.doors
+    .filter((d) => d.isExit)
+    .map((d) => {
+      const dy = d.floorY ?? 0;
+      const floor: SpecificFloorId =
+        dy < -0.5 ? 'basement' : dy >= 6.0 ? 'attic' : dy >= 1.5 ? 'upper' : 'ground';
+      return { x: d.x, y: dy, z: d.z, floor, label: d.label };
+    });
+
   return {
     rooms,
     roomById,
     checkpoints,
     availableFloors: Array.from(floorsSet),
     spawnRoomId,
+    patrolRoute,
+    hidingSpots,
+    escapePoints,
   };
 }
