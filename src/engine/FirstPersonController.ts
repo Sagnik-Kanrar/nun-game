@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { WalkableSurfaceDef } from '../types/map';
+import { FlashlightRig } from './FlashlightRig';
+import type { HidingSpot } from './SceneBuilder';
 
 export interface AABB2D {
   id: string;
@@ -23,22 +25,29 @@ export interface InteractableTarget {
 
 export class FirstPersonController {
   public camera: THREE.PerspectiveCamera;
+  public flashlightRig: FlashlightRig;
   public flashlight: THREE.SpotLight;
-  public flashlightTarget: THREE.Object3D;
   public flashlightOn = true;
+  public emergencyLightOn = false;
 
   private yaw = 0;
   private pitch = 0;
   private velocity = new THREE.Vector3();
   private keys = new Set<string>();
+  private mobileMove = { forward: 0, right: 0 };
   private pointerLocked = false;
   private isDragging = false;
   private dragDist = 0;
   private lastMouse = { x: 0, y: 0 };
+  private touchLookId: number | null = null;
+  private lastTouch = { x: 0, y: 0 };
   private bobTimer = 0;
   private baseEyeHeight = 1.68;
   private crouchOffset = 0;
   public isCrouching = false;
+  public isHiding = false;
+  public activeHidingSpot: HidingSpot | null = null;
+  public nearbyHidingSpot: HidingSpot | null = null;
   public stamina = 100;
   public beamBattery = 100;
   private currentFloorY = 0;
@@ -46,34 +55,29 @@ export class FirstPersonController {
   private colliders: AABB2D[] = [];
   private walkables: WalkableSurfaceDef[] = [];
   private interactables: InteractableTarget[] = [];
+  private hidingSpots: HidingSpot[] = [];
   private raycaster = new THREE.Raycaster();
   private currentTarget: InteractableTarget | null = null;
 
   private onInteractCallback?: (target: InteractableTarget | null) => void;
   private onFlashlightToggle?: (on: boolean) => void;
+  private onHidingChange?: (hiding: boolean, nearby: HidingSpot | null) => void;
 
   constructor(
     camera: THREE.PerspectiveCamera,
     private domElement: HTMLElement,
     onTargetChange?: (target: InteractableTarget | null) => void,
-    onFlashlightToggle?: (on: boolean) => void
+    onFlashlightToggle?: (on: boolean) => void,
+    onHidingChange?: (hiding: boolean, nearby: HidingSpot | null) => void
   ) {
     this.camera = camera;
     this.onInteractCallback = onTargetChange;
     this.onFlashlightToggle = onFlashlightToggle;
+    this.onHidingChange = onHidingChange;
     this.raycaster.far = 3.8;
 
-    // Flashlight attached to camera
-    this.flashlight = new THREE.SpotLight(0xfff1d6, 24.0, 30, Math.PI / 4.8, 0.5, 1.3);
-    this.flashlight.castShadow = true;
-    this.flashlight.shadow.mapSize.set(1024, 1024);
-    this.flashlight.shadow.bias = -0.0004;
-    this.flashlightTarget = new THREE.Object3D();
-    this.flashlightTarget.position.set(0, -0.05, -5);
-    this.camera.add(this.flashlight);
-    this.camera.add(this.flashlightTarget);
-    this.flashlight.position.set(0.18, -0.14, -0.1);
-    this.flashlight.target = this.flashlightTarget;
+    this.flashlightRig = new FlashlightRig(camera);
+    this.flashlight = this.flashlightRig.spotLight;
 
     this.bindEvents();
   }
@@ -85,6 +89,9 @@ export class FirstPersonController {
     this.domElement.addEventListener('mousemove', this.handleMouseMove);
     this.domElement.addEventListener('mousedown', this.handleMouseDown);
     window.addEventListener('mouseup', this.handleMouseUp);
+    this.domElement.addEventListener('touchstart', this.handleTouchStart, { passive: true });
+    this.domElement.addEventListener('touchmove', this.handleTouchMove, { passive: true });
+    this.domElement.addEventListener('touchend', this.handleTouchEnd);
   }
 
   dispose(): void {
@@ -94,6 +101,47 @@ export class FirstPersonController {
     this.domElement.removeEventListener('mousemove', this.handleMouseMove);
     this.domElement.removeEventListener('mousedown', this.handleMouseDown);
     window.removeEventListener('mouseup', this.handleMouseUp);
+    this.domElement.removeEventListener('touchstart', this.handleTouchStart);
+    this.domElement.removeEventListener('touchmove', this.handleTouchMove);
+    this.domElement.removeEventListener('touchend', this.handleTouchEnd);
+    this.flashlightRig.dispose();
+  }
+
+  private handleTouchStart = (e: TouchEvent): void => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (this.touchLookId === null) {
+        this.touchLookId = t.identifier;
+        this.lastTouch = { x: t.clientX, y: t.clientY };
+      }
+    }
+  };
+
+  private handleTouchMove = (e: TouchEvent): void => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === this.touchLookId) {
+        const dx = t.clientX - this.lastTouch.x;
+        const dy = t.clientY - this.lastTouch.y;
+        this.lastTouch = { x: t.clientX, y: t.clientY };
+        const sens = 0.0042;
+        this.yaw -= dx * sens;
+        this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens, -1.42, 1.42);
+      }
+    }
+  };
+
+  private handleTouchEnd = (e: TouchEvent): void => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === this.touchLookId) {
+        this.touchLookId = null;
+      }
+    }
+  };
+
+  setMobileMove(forward: number, right: number): void {
+    this.mobileMove.forward = forward;
+    this.mobileMove.right = right;
   }
 
   private handlePointerLockChange = (): void => {
@@ -142,10 +190,13 @@ export class FirstPersonController {
     this.keys.add(code);
     if (code === 'KeyF') {
       this.flashlightOn = !this.flashlightOn;
-      this.flashlight.visible = this.flashlightOn;
       this.onFlashlightToggle?.(this.flashlightOn);
+    } else if (code === 'KeyB') {
+      this.emergencyLightOn = !this.emergencyLightOn;
     } else if (code === 'KeyC') {
-      this.isCrouching = !this.isCrouching;
+      if (!this.isHiding) this.isCrouching = !this.isCrouching;
+    } else if (code === 'KeyH') {
+      this.toggleHide();
     } else if (code === 'KeyE') {
       if (this.currentTarget) {
         this.currentTarget.onInteract();
@@ -191,6 +242,38 @@ export class FirstPersonController {
     this.interactables = interactables;
   }
 
+  setHidingSpots(spots: HidingSpot[]): void {
+    this.hidingSpots = spots;
+    this.isHiding = false;
+    this.activeHidingSpot = null;
+    this.nearbyHidingSpot = null;
+  }
+
+  addBattery(amount: number): void {
+    this.beamBattery = Math.min(100, this.beamBattery + amount);
+  }
+
+  toggleHide(): boolean {
+    if (this.isHiding && this.activeHidingSpot) {
+      this.camera.position.x = this.activeHidingSpot.exitX;
+      this.camera.position.z = this.activeHidingSpot.exitZ;
+      this.isHiding = false;
+      this.activeHidingSpot = null;
+      this.onHidingChange?.(false, this.nearbyHidingSpot);
+      return false;
+    }
+    if (this.nearbyHidingSpot) {
+      this.isHiding = true;
+      this.activeHidingSpot = this.nearbyHidingSpot;
+      this.camera.position.x = this.activeHidingSpot.x;
+      this.camera.position.z = this.activeHidingSpot.z;
+      this.velocity.set(0, 0, 0);
+      this.onHidingChange?.(true, this.nearbyHidingSpot);
+      return true;
+    }
+    return false;
+  }
+
   private applyRotation(): void {
     const euler = new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(euler);
@@ -226,9 +309,49 @@ export class FirstPersonController {
     return bestY;
   }
 
-  update(dt: number): { speed: number; sprinting: boolean } {
+  update(dt: number): { speed: number; sprinting: boolean; noiseLevel: number } {
     const clampedDt = Math.min(dt, 0.05);
     this.applyRotation();
+
+    // Battery drain when flashlight is ON (can reach 0; collect replacement batteries to recharge)
+    if (this.flashlightOn && this.beamBattery > 0) {
+      this.beamBattery = Math.max(0, this.beamBattery - clampedDt * 0.52);
+    }
+
+    // Check nearby hiding spots
+    let nearestSpot: HidingSpot | null = null;
+    let bestSpotDist = 2.1;
+    for (const s of this.hidingSpots) {
+      const d = Math.hypot(s.x - this.camera.position.x, s.z - this.camera.position.z);
+      if (d < bestSpotDist && Math.abs(s.y - this.currentFloorY) < 1.5) {
+        bestSpotDist = d;
+        nearestSpot = s;
+      }
+    }
+    if (nearestSpot?.id !== this.nearbyHidingSpot?.id) {
+      this.nearbyHidingSpot = nearestSpot;
+      this.onHidingChange?.(this.isHiding, nearestSpot);
+    }
+
+    if (this.isHiding && this.activeHidingSpot) {
+      this.stamina = Math.min(100, this.stamina + clampedDt * 18);
+      this.crouchOffset = THREE.MathUtils.lerp(this.crouchOffset, -0.75, Math.min(1, clampedDt * 10));
+      this.camera.position.y = THREE.MathUtils.lerp(
+        this.camera.position.y,
+        this.activeHidingSpot.y + this.baseEyeHeight + this.crouchOffset,
+        clampedDt * 10
+      );
+      this.flashlightRig.update(
+        clampedDt,
+        0,
+        false,
+        true,
+        this.beamBattery,
+        this.flashlightOn,
+        this.emergencyLightOn
+      );
+      return { speed: 0, sprinting: false, noiseLevel: 0 };
+    }
 
     const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
     const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
@@ -238,6 +361,8 @@ export class FirstPersonController {
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveDir.sub(forward);
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveDir.add(right);
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveDir.sub(right);
+    if (Math.abs(this.mobileMove.forward) > 0.05) moveDir.addScaledVector(forward, this.mobileMove.forward);
+    if (Math.abs(this.mobileMove.right) > 0.05) moveDir.addScaledVector(right, this.mobileMove.right);
 
     const wantsSprint = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) && !this.isCrouching;
     const sprinting = wantsSprint && this.stamina > 2;
@@ -245,11 +370,6 @@ export class FirstPersonController {
       this.stamina = Math.max(0, this.stamina - clampedDt * 22);
     } else {
       this.stamina = Math.min(100, this.stamina + clampedDt * 15);
-    }
-    if (this.flashlightOn) {
-      this.beamBattery = Math.max(15, this.beamBattery - clampedDt * 0.35);
-    } else {
-      this.beamBattery = Math.min(100, this.beamBattery + clampedDt * 2.5);
     }
     const targetSpeed = this.isCrouching ? 1.8 : sprinting ? 5.2 : 3.2;
 
@@ -289,10 +409,23 @@ export class FirstPersonController {
       this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, targetCamY, clampedDt * 10);
     }
 
+    this.flashlightRig.update(
+      clampedDt,
+      speed,
+      sprinting,
+      this.isCrouching,
+      this.beamBattery,
+      this.flashlightOn,
+      this.emergencyLightOn
+    );
+
     // Interaction raycast + proximity fallback
     this.updateRaycast();
 
-    return { speed, sprinting };
+    const noiseLevel =
+      speed < 0.35 ? 0 : this.isCrouching ? 0.15 : sprinting ? 1.0 : 0.45;
+
+    return { speed, sprinting, noiseLevel };
   }
 
   private collidesAt(x: number, z: number, floorY: number): boolean {

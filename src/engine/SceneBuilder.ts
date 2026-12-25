@@ -29,11 +29,22 @@ export interface AnimatedDoor {
   locked: boolean;
 }
 
+export interface HidingSpot {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  z: number;
+  exitX: number;
+  exitZ: number;
+}
+
 export interface BuiltScene {
   scene: THREE.Scene;
   colliders: AABB2D[];
   walkables: WalkableSurfaceDef[];
   interactables: InteractableTarget[];
+  hidingSpots: HidingSpot[];
   animatedLights: AnimatedLight[];
   animatedDoors: AnimatedDoor[];
   animatedCurtains: THREE.Object3D[];
@@ -47,6 +58,8 @@ export interface BuiltScene {
 
 export interface SceneCallbacks {
   onPickupItem: (itemId: string, itemName: string, description: string) => void;
+  onPickupBattery?: (amount: number) => void;
+  onNoiseEvent?: (x: number, z: number, radius: number) => void;
   onInspect: (title: string, text: string) => void;
   onEscapeVictory: () => void;
   onStatusToast: (msg: string) => void;
@@ -65,21 +78,22 @@ export async function buildEscapeScene(
   callbacks: SceneCallbacks
 ): Promise<BuiltScene> {
   const scene = new THREE.Scene();
-  const baseFog = new THREE.Color(map.fogColor).lerp(new THREE.Color('#6c7482'), 0.65);
+  // Dark horror target: 5-12% ambient brightness so the handheld flashlight is primary illumination
+  const baseFog = new THREE.Color(map.fogColor).lerp(new THREE.Color('#07090e'), 0.55);
   scene.background = baseFog;
-  scene.fog = new THREE.FogExp2(baseFog.getHex(), map.fogDensity * 0.28);
+  scene.fog = new THREE.FogExp2(baseFog.getHex(), Math.max(0.052, map.fogDensity * 1.45));
   scene.environment = assets.getThemeEnvironment(renderer, map.theme);
-  scene.environmentIntensity = 1.25;
+  scene.environmentIntensity = 0.12;
 
-  // Soft atmospheric sky-mist dome visible through windows and open sightlines
+  // Dark nocturnal sky dome visible through moonlit windows
   const skyGeo = new THREE.SphereGeometry(65, 24, 16);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      uTop: { value: new THREE.Color('#3a404a') },
-      uMid: { value: new THREE.Color('#b6bcc7') },
-      uBot: { value: new THREE.Color('#474d57') },
+      uTop: { value: new THREE.Color('#070a10') },
+      uMid: { value: new THREE.Color('#141c2b') },
+      uBot: { value: new THREE.Color('#05070b') },
     },
     vertexShader: `
       varying vec3 vWorldPos;
@@ -106,15 +120,16 @@ export async function buildEscapeScene(
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
   const hemi = new THREE.HemisphereLight(
-    new THREE.Color(map.ambientColor).lerp(new THREE.Color('#b8c2d4'), 0.6),
-    '#343842',
-    Math.max(1.15, map.ambientIntensity * 3.0)
+    new THREE.Color(map.ambientColor).lerp(new THREE.Color('#1e293b'), 0.65),
+    '#080a0f',
+    THREE.MathUtils.clamp(map.ambientIntensity * 0.22, 0.06, 0.12)
   );
   scene.add(hemi);
 
   const colliders: AABB2D[] = [];
   const walkables: WalkableSurfaceDef[] = [...(map.walkables ?? [])];
   const interactables: InteractableTarget[] = [];
+  const hidingSpots: HidingSpot[] = [];
   const animatedLights: AnimatedLight[] = [];
   const animatedDoors: AnimatedDoor[] = [];
   const animatedCurtains: THREE.Object3D[] = [];
@@ -365,6 +380,23 @@ export async function buildEscapeScene(
         });
       }
 
+      if (
+        p.model === 'cabinet_antique' ||
+        p.model === 'medical_cabinet' ||
+        p.model === 'desk_with_drawers'
+      ) {
+        const rot = p.rotY ?? 0;
+        hidingSpots.push({
+          id: `hide_${idx}_${p.model}`,
+          label: p.model.replace(/_/g, ' '),
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          exitX: p.x + Math.sin(rot) * 1.15,
+          exitZ: p.z + Math.cos(rot) * 1.15,
+        });
+      }
+
       if (p.inspectText) {
         interactables.push({
           id: `inspect_${idx}`,
@@ -376,6 +408,8 @@ export async function buildEscapeScene(
           object: group,
           onInteract: () => {
             if (p.model === 'desk_with_drawers' || p.model === 'cabinet_antique') {
+              audio.playDrawerOpen();
+              callbacks.onNoiseEvent?.(p.x, p.z, 5.5);
               gsap.to(group.position, {
                 y: p.y + 0.04,
                 duration: 0.14,
@@ -399,8 +433,8 @@ export async function buildEscapeScene(
       group.scale.setScalar(1.35);
       scene.add(group);
 
-      // Subtle beacon point light so key items catch the eye realistically
-      const glint = new THREE.PointLight('#ffd27d', 0.55, 2.6, 2);
+      const isBattery = item.id.startsWith('battery');
+      const glint = new THREE.PointLight(isBattery ? '#38bdf8' : '#ffd27d', 0.4, 2.2, 2);
       glint.position.set(item.x, item.y + 0.25, item.z);
       scene.add(glint);
 
@@ -412,17 +446,22 @@ export async function buildEscapeScene(
         onInteract: () => {
           group.visible = false;
           glint.intensity = 0;
-          audio.playPickup();
-          callbacks.onPickupItem(item.id, item.name, item.description);
+          if (isBattery) {
+            audio.playBatteryPickup();
+            callbacks.onPickupBattery?.(45);
+          } else {
+            audio.playPickup();
+            callbacks.onPickupItem(item.id, item.name, item.description);
+          }
         },
       });
     })
   );
 
-  // 5. Build Lights (calibrated for Three.js r172 physical units; cap shadow casters for 60 FPS)
+  // 5. Build Lights (calibrated for dark horror atmosphere: 5-12% ambient + local pools)
   let shadowPointCount = 0;
   for (const l of map.lights) {
-    const physIntensity = l.intensity * 5.5;
+    const physIntensity = l.intensity * 2.2;
     let light: THREE.Light;
     if (l.type === 'spot') {
       const sl = new THREE.SpotLight(
@@ -532,6 +571,7 @@ export async function buildEscapeScene(
     colliders,
     walkables,
     interactables,
+    hidingSpots,
     animatedLights,
     animatedDoors,
     animatedCurtains,
@@ -913,11 +953,12 @@ function buildStorytelling(
     }
   } else if (st.type === 'water_puddle') {
     const mat = new THREE.MeshStandardMaterial({
-      color: '#1b2429',
+      color: '#101820',
       roughness: 0.04,
-      metalness: 0.65,
+      metalness: 0.75,
+      envMapIntensity: 1.8,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.84,
     });
     const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.65 * scale, 20), mat);
     puddle.rotation.x = -Math.PI / 2;

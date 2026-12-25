@@ -31,10 +31,11 @@ function zoneTo3DMapId(zone: ZoneId): string {
     case 'village':
       return 'cabin-mountain';
     case 'mansion':
+      return 'mansion-blackwood-manor';
     case 'forest':
     case 'church':
     default:
-      return 'mansion-blackwood-manor';
+      return 'convent-haunted-sanctum';
   }
 }
 

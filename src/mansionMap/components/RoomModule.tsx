@@ -1,0 +1,276 @@
+import React, { useMemo } from 'react';
+import * as THREE from 'three';
+import { Html } from '@react-three/drei';
+import { Lock, Skull, CheckCircle2, Target } from 'lucide-react';
+import type { MansionRoomDef } from '../types';
+import { FurnitureMesh } from './FurnitureMeshes';
+
+interface RoomModuleProps {
+  room: MansionRoomDef;
+  isSelected: boolean;
+  isHovered: boolean;
+  isCurrentPlayerRoom: boolean;
+  isDiscovered: boolean;
+  isUnlocked: boolean;
+  unlockedDoorIds: string[];
+  checkpointStatus: 'completed' | 'active' | 'danger' | 'undiscovered' | null;
+  cutawayMode: boolean;
+  showSecretPassages: boolean;
+  onSelect: (roomId: string) => void;
+  onDoubleClick: (roomId: string) => void;
+  onHover: (roomId: string | null) => void;
+}
+
+const SHARED_MATERIALS = {
+  woodFloor: new THREE.MeshStandardMaterial({ color: '#2b1b12', roughness: 0.82, metalness: 0.05 }),
+  woodFloorUndiscovered: new THREE.MeshStandardMaterial({ color: '#181c24', roughness: 0.9, metalness: 0.04 }),
+  stoneFloor: new THREE.MeshStandardMaterial({ color: '#1d2229', roughness: 0.9, metalness: 0.1 }),
+  stoneFloorUndiscovered: new THREE.MeshStandardMaterial({ color: '#12161d', roughness: 0.95, metalness: 0.05 }),
+  mansionWall: new THREE.MeshStandardMaterial({ color: '#332924', roughness: 0.86, metalness: 0.05 }),
+  basementWall: new THREE.MeshStandardMaterial({ color: '#262b33', roughness: 0.9, metalness: 0.12 }),
+  secretWall: new THREE.MeshStandardMaterial({
+    color: '#3c2d4a',
+    roughness: 0.7,
+    transparent: true,
+    opacity: 0.55,
+  }),
+  waterSurface: new THREE.MeshStandardMaterial({
+    color: '#1d4ed8',
+    emissive: '#1e3a8a',
+    emissiveIntensity: 0.55,
+    roughness: 0.18,
+    metalness: 0.35,
+    transparent: true,
+    opacity: 0.72,
+  }),
+  doorWood: new THREE.MeshStandardMaterial({ color: '#4c2e1c', roughness: 0.72 }),
+  doorIron: new THREE.MeshStandardMaterial({ color: '#2e3440', roughness: 0.45, metalness: 0.8 }),
+  doorLocked: new THREE.MeshStandardMaterial({
+    color: '#7f1d1d',
+    emissive: '#dc2626',
+    emissiveIntensity: 0.45,
+    roughness: 0.5,
+  }),
+  doorSecret: new THREE.MeshStandardMaterial({
+    color: '#5b21b6',
+    emissive: '#7c3aed',
+    emissiveIntensity: 0.4,
+    transparent: true,
+    opacity: 0.75,
+  }),
+};
+
+export const RoomModule: React.FC<RoomModuleProps> = React.memo(
+  ({
+    room,
+    isSelected,
+    isHovered,
+    isCurrentPlayerRoom,
+    isDiscovered,
+    isUnlocked,
+    unlockedDoorIds,
+    checkpointStatus,
+    cutawayMode,
+    showSecretPassages,
+    onSelect,
+    onDoubleClick,
+    onHover,
+  }) => {
+    if (room.isSecret && !showSecretPassages && !isDiscovered) {
+      return null;
+    }
+
+    const { width, depth, x, z } = room.bounds;
+    const wallHeight = cutawayMode ? room.height * 0.42 : room.height * 0.64;
+    const wallThickness = 0.22;
+
+    const isBasement = room.floor === 'basement';
+    const floorMat = isBasement
+      ? isDiscovered
+        ? SHARED_MATERIALS.stoneFloor
+        : SHARED_MATERIALS.stoneFloorUndiscovered
+      : isDiscovered
+      ? SHARED_MATERIALS.woodFloor
+      : SHARED_MATERIALS.woodFloorUndiscovered;
+
+    const wallMat = room.isSecret
+      ? SHARED_MATERIALS.secretWall
+      : isBasement
+      ? SHARED_MATERIALS.basementWall
+      : SHARED_MATERIALS.mansionWall;
+
+    // Determine ambient/accent light color for this room
+    const accentLightColor = useMemo(() => {
+      if (room.lightColor) return room.lightColor;
+      if (room.dangerZone) return '#ef4444';
+      if (checkpointStatus === 'completed') return '#22c55e';
+      if (checkpointStatus === 'active') return '#eab308';
+      if (!isDiscovered) return '#3b82f6';
+      return '#f59e0b';
+    }, [room.lightColor, room.dangerZone, checkpointStatus, isDiscovered]);
+
+    const accentIntensity = useMemo(() => {
+      if (room.dangerZone || room.hasWater) return 2.2;
+      if (checkpointStatus === 'completed' || checkpointStatus === 'active') return 1.8;
+      if (!isDiscovered) return 0.95;
+      return 1.1;
+    }, [room.dangerZone, room.hasWater, checkpointStatus, isDiscovered]);
+
+    const damaged = new Set(room.damagedWalls ?? []);
+    const northH = damaged.has('north') ? wallHeight * 0.42 : wallHeight;
+    const southH = damaged.has('south') ? wallHeight * 0.42 : wallHeight;
+    const eastH = damaged.has('east') ? wallHeight * 0.42 : wallHeight;
+    const westH = damaged.has('west') ? wallHeight * 0.42 : wallHeight;
+
+    const outlineColor = isSelected
+      ? '#ef4444'
+      : isCurrentPlayerRoom
+      ? '#eec068'
+      : isHovered
+      ? '#93c5fd'
+      : null;
+
+    return (
+      <group
+        position={[x, room.floorY, z]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(room.id);
+        }}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          onDoubleClick(room.id);
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          onHover(room.id);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onHover(null);
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        {/* Floor Slab */}
+        <mesh position={[0, -0.1, 0]} material={floorMat} receiveShadow castShadow>
+          <boxGeometry args={[width, 0.2, depth]} />
+        </mesh>
+
+        {/* Flooded Water Layer (Basement Tunnel) */}
+        {room.hasWater && (
+          <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} material={SHARED_MATERIALS.waterSurface}>
+            <planeGeometry args={[width - 0.3, depth - 0.3]} />
+          </mesh>
+        )}
+
+        {/* 4 Perimeter Architectural Walls */}
+        {/* North Wall (+z) */}
+        <mesh position={[0, northH / 2, depth / 2 - wallThickness / 2]} material={wallMat} castShadow receiveShadow>
+          <boxGeometry args={[width, northH, wallThickness]} />
+        </mesh>
+        {/* South Wall (-z) */}
+        <mesh position={[0, southH / 2, -depth / 2 + wallThickness / 2]} material={wallMat} castShadow receiveShadow>
+          <boxGeometry args={[width, southH, wallThickness]} />
+        </mesh>
+        {/* East Wall (+x) */}
+        <mesh position={[width / 2 - wallThickness / 2, eastH / 2, 0]} material={wallMat} castShadow receiveShadow>
+          <boxGeometry args={[wallThickness, eastH, depth]} />
+        </mesh>
+        {/* West Wall (-x) */}
+        <mesh position={[-width / 2 + wallThickness / 2, westH / 2, 0]} material={wallMat} castShadow receiveShadow>
+          <boxGeometry args={[wallThickness, westH, depth]} />
+        </mesh>
+
+        {/* Doors */}
+        {room.doors.map((door) => {
+          const isDoorLocked = Boolean(door.lockedByDefault && !unlockedDoorIds.includes(door.id));
+          const doorMat = door.isSecret
+            ? SHARED_MATERIALS.doorSecret
+            : isDoorLocked
+            ? SHARED_MATERIALS.doorLocked
+            : door.isIron
+            ? SHARED_MATERIALS.doorIron
+            : SHARED_MATERIALS.doorWood;
+          const doorW = door.width ?? 1.4;
+          const doorH = Math.min(wallHeight - 0.1, 2.1);
+
+          return (
+            <group
+              key={door.id}
+              position={[door.localPosition[0], doorH / 2, door.localPosition[1]]}
+              rotation={[0, door.rotationY, 0]}
+            >
+              <mesh material={doorMat} castShadow>
+                <boxGeometry args={[doorW, doorH, 0.3]} />
+              </mesh>
+            </group>
+          );
+        })}
+
+        {/* Furniture & Props */}
+        {room.furniture.map((item, idx) => (
+          <FurnitureMesh key={`${room.id}-f-${idx}`} item={item} />
+        ))}
+
+        {/* Room Point Light */}
+        {(isSelected || isCurrentPlayerRoom || room.dangerZone || room.hasWater || checkpointStatus) && (
+          <pointLight
+            position={[0, wallHeight + 0.5, 0]}
+            color={accentLightColor}
+            intensity={accentIntensity}
+            distance={Math.max(width, depth) * 1.35}
+            decay={1.8}
+          />
+        )}
+
+        {/* Glowing Selection / Hover / Current Room Perimeter Outline */}
+        {outlineColor && (
+          <group position={[0, 0.06, 0]}>
+            <mesh position={[0, 0, depth / 2]}>
+              <boxGeometry args={[width + 0.25, 0.12, 0.16]} />
+              <meshBasicMaterial color={outlineColor} />
+            </mesh>
+            <mesh position={[0, 0, -depth / 2]}>
+              <boxGeometry args={[width + 0.25, 0.12, 0.16]} />
+              <meshBasicMaterial color={outlineColor} />
+            </mesh>
+            <mesh position={[width / 2, 0, 0]}>
+              <boxGeometry args={[0.16, 0.12, depth + 0.25]} />
+              <meshBasicMaterial color={outlineColor} />
+            </mesh>
+            <mesh position={[-width / 2, 0, 0]}>
+              <boxGeometry args={[0.16, 0.12, depth + 0.25]} />
+              <meshBasicMaterial color={outlineColor} />
+            </mesh>
+          </group>
+        )}
+
+        {/* Floating Room Badge (Lock / Checkpoint / Danger / Name on Hover or Select) */}
+        {(!isUnlocked || isSelected || isHovered || checkpointStatus || room.dangerZone) && (
+          <Html
+            position={[0, wallHeight + 0.85, 0]}
+            center
+            distanceFactor={24}
+            zIndexRange={[10, 0]}
+            style={{ pointerEvents: 'none' }}
+          >
+            <div className="flex flex-col items-center gap-1 select-none whitespace-nowrap">
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-[#090c12]/90 border border-[#3a3f4b] shadow-lg backdrop-blur-xs">
+                {!isUnlocked && <Lock className="w-3 h-3 text-[#f87171]" />}
+                {room.dangerZone && <Skull className="w-3 h-3 text-[#ef4444]" />}
+                {checkpointStatus === 'completed' && <CheckCircle2 className="w-3 h-3 text-[#4ade80]" />}
+                {checkpointStatus === 'active' && <Target className="w-3 h-3 text-[#facc15]" />}
+                <span className="font-display text-[11px] font-semibold tracking-wide text-[#e5e7eb]">
+                  {isDiscovered || isSelected ? room.name : 'Undiscovered'}
+                </span>
+              </div>
+            </div>
+          </Html>
+        )}
+      </group>
+    );
+  }
+);
+
+RoomModule.displayName = 'RoomModule';

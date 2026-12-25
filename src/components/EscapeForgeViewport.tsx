@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { AssetManager } from '../engine/AssetManager';
+import { EvilNunAI, type NunState } from '../engine/EvilNunAI';
 import { FirstPersonController } from '../engine/FirstPersonController';
 import { PostProcessingPipeline, type QualityTier } from '../engine/PostProcessing';
 import { buildEscapeScene, type BuiltScene } from '../engine/SceneBuilder';
@@ -24,6 +25,7 @@ import type { AssetManifest, EscapeMapDef, ThemeId } from '../types/map';
 import type { GameSettings } from '../types/game';
 import { renderFloorPlan } from '../ui/FloorPlanCanvas';
 import { useGameStore } from '../store/useGameStore';
+import { mansionMapBridge } from '../mansionMap/useMansionMapStore';
 
 interface EscapeForgeViewportProps {
   initialMapId?: string;
@@ -61,6 +63,11 @@ export function EscapeForgeViewport({
   const [crouching, setCrouching] = useState(false);
   const [sprinting, setSprinting] = useState(false);
   const [flashlightOn, setFlashlightOn] = useState(true);
+  const [hiding, setHiding] = useState(false);
+  const [nearbyHideLabel, setNearbyHideLabel] = useState<string | null>(null);
+  const [heartbeat, setHeartbeat] = useState(0);
+  const [nunState, setNunState] = useState<NunState>('patrol');
+  const [caught, setCaught] = useState(false);
   const [fpsText, setFpsText] = useState('FPS: --');
 
   // Modals
@@ -93,9 +100,14 @@ export function EscapeForgeViewport({
     post: PostProcessingPipeline;
     controller: FirstPersonController;
     built: BuiltScene | null;
+    nunAI: EvilNunAI | null;
     inventorySet: Set<string>;
     mapStartTime: number;
+    lastCheckpoint: { x: number; y: number; z: number; yaw: number };
   } | null>(null);
+
+  const caughtRef = useRef(caught);
+  caughtRef.current = caught;
 
   const showFloorPlanRef = useRef(showFloorPlan);
   showFloorPlanRef.current = showFloorPlan;
@@ -127,6 +139,10 @@ export function EscapeForgeViewport({
       (on) => {
         audio.playFlashlightClick();
         setFlashlightOn(on);
+      },
+      (isHiding, nearby) => {
+        setHiding(isHiding);
+        setNearbyHideLabel(nearby ? nearby.label : null);
       }
     );
 
@@ -138,8 +154,10 @@ export function EscapeForgeViewport({
       post,
       controller,
       built: null,
+      nunAI: null,
       inventorySet: new Set<string>(),
       mapStartTime: performance.now(),
+      lastCheckpoint: { x: 0, y: 1.68, z: 10.5, yaw: 0 },
     };
 
     const onResize = () => {
@@ -170,10 +188,31 @@ export function EscapeForgeViewport({
       prev = now;
 
       const eng = engineRef.current;
-      if (!eng || !eng.built) return;
+      if (!eng || !eng.built || caughtRef.current) return;
 
-      const { speed, sprinting: isSprint } = eng.controller.update(dt);
+      const { speed, sprinting: isSprint, noiseLevel } = eng.controller.update(dt);
       eng.audio.updateFootsteps(dt, speed, isSprint, currentMap.theme);
+
+      if (eng.nunAI) {
+        const nunRes = eng.nunAI.update(
+          dt,
+          eng.camera.position,
+          eng.controller.isHiding,
+          eng.controller.isCrouching,
+          eng.controller.flashlightOn && eng.controller.beamBattery > 0.2,
+          noiseLevel,
+          eng.audio
+        );
+        if (nunRes.caught) {
+          eng.audio.playJumpscare();
+          if (document.pointerLockElement) document.exitPointerLock();
+          setCaught(true);
+        }
+        if (hudTimer === 0) {
+          setHeartbeat(nunRes.heartbeatIntensity);
+          setNunState(nunRes.state);
+        }
+      }
 
       hudTimer += dt;
       if (hudTimer >= 0.1) {
@@ -184,6 +223,12 @@ export function EscapeForgeViewport({
         setSprinting(isSprint && speed > 0.5);
 
         const yaw = new THREE.Euler().setFromQuaternion(eng.camera.quaternion, 'YXZ').y;
+        mansionMapBridge.syncPlayerPosition(
+          eng.camera.position.x,
+          eng.camera.position.y - 1.68,
+          eng.camera.position.z,
+          yaw
+        );
         if (minimapRef.current) {
           renderFloorPlan(
             minimapRef.current,
@@ -221,6 +266,7 @@ export function EscapeForgeViewport({
           d.targetAngle = Math.PI * 0.48;
           d.collider.active = false;
           eng.audio.playDoorOpen(currentMap.theme === 'bunker');
+          eng.nunAI?.hearNoise(d.def.x, d.def.z, 8.5, dfy);
         } else if (
           !d.isOpen &&
           d.locked &&
@@ -330,9 +376,25 @@ export function EscapeForgeViewport({
         onPickupItem: (_id, name, desc) => {
           eng.inventorySet.add(name);
           setInventory(Array.from(eng.inventorySet));
-          setToast({ title: 'ITEM COLLECTED', subtitle: name });
-          setObjectiveText(`Unlocked! Head to the Exit with ${name}. (${desc})`);
+          eng.lastCheckpoint = {
+            x: eng.camera.position.x,
+            y: eng.camera.position.y,
+            z: eng.camera.position.z,
+            yaw: 0,
+          };
+          eng.audio.playCheckpointSave();
+          setToast({ title: 'CHECKPOINT SAVED', subtitle: `Collected: ${name}` });
+          setObjectiveText(`Recovered ${name}. ${desc}`);
           window.setTimeout(() => setToast(null), 4000);
+        },
+        onPickupBattery: (amount) => {
+          eng.controller.addBattery(amount);
+          setBeam(Math.round(eng.controller.beamBattery));
+          setToast({ title: 'BATTERY RESTORED', subtitle: `+${amount}% Flashlight Charge` });
+          window.setTimeout(() => setToast(null), 3000);
+        },
+        onNoiseEvent: (nx, nz, radius) => {
+          eng.nunAI?.hearNoise(nx, nz, radius, eng.camera.position.y - 1.68);
         },
         onInspect: (title, body) => {
           if (document.pointerLockElement) document.exitPointerLock();
@@ -359,12 +421,18 @@ export function EscapeForgeViewport({
       }
 
       eng.built = built;
+      eng.nunAI = new EvilNunAI(built.scene, currentMap.rooms, built.colliders);
+      eng.lastCheckpoint = { ...currentMap.spawn };
+      setCaught(false);
+      setHiding(false);
+      setHeartbeat(0);
       built.scene.add(eng.camera);
       eng.post.setSceneAndCamera(built.scene, eng.camera);
       eng.controller.setSpawn(currentMap.spawn.x, currentMap.spawn.y, currentMap.spawn.z, currentMap.spawn.yaw);
       eng.controller.setColliders(built.colliders);
       eng.controller.setWalkableSurfaces(built.walkables);
       eng.controller.setInteractables(built.interactables);
+      eng.controller.setHidingSpots(built.hidingSpots);
       eng.audio.startAmbience(currentMap.theme);
       setLoading(false);
     };
@@ -391,12 +459,89 @@ export function EscapeForgeViewport({
       <canvas
         ref={canvasRef}
         onClick={() => {
-          if (!showMaps && !showFloorPlan && !showManifest && !showGraphics && !inspectModal) {
+          if (!showMaps && !showFloorPlan && !showManifest && !showGraphics && !inspectModal && !caught) {
             engineRef.current?.controller.requestPointerLock();
           }
         }}
         className="block w-full h-full cursor-crosshair"
       />
+
+      {/* Heartbeat / Nun Proximity Danger Vignette */}
+      {heartbeat > 0.15 && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none z-10 transition-opacity duration-200"
+          style={{
+            opacity: Math.min(0.85, heartbeat * 0.9),
+            background:
+              'radial-gradient(circle at center, transparent 48%, rgba(147, 0, 10, 0.55) 100%)',
+          }}
+        />
+      )}
+
+      {/* Hiding Overlay */}
+      {hiding && (
+        <div className="fixed inset-x-0 top-20 flex justify-center pointer-events-none z-25">
+          <div className="px-4 py-1.5 rounded-sm bg-[#0a0e14]/90 border border-[#60a5fa]/60 text-xs font-bold tracking-widest text-[#93c5fd]">
+            HIDING — PRESS [H] TO EXIT
+          </div>
+        </div>
+      )}
+
+      {/* Nun Alert Status when chasing or investigating nearby */}
+      {heartbeat > 0.25 && (nunState === 'chase' || nunState === 'investigate') && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 pointer-events-none z-25">
+          <div
+            className={`px-3.5 py-1 rounded-sm text-[11px] font-extrabold tracking-widest border ${
+              nunState === 'chase'
+                ? 'bg-[#7f1d1d]/90 border-[#ef4444] text-white animate-pulse'
+                : 'bg-[#755400]/85 border-[#eab308] text-[#fef08a]'
+            }`}
+          >
+            {nunState === 'chase' ? 'SISTER MADELINE SPOTTED YOU!' : 'SHE HEARD SOMETHING...'}
+          </div>
+        </div>
+      )}
+
+      {/* Caught by Evil Nun Modal */}
+      {caught && (
+        <div className="fixed inset-0 z-50 bg-[#050204]/90 backdrop-blur-md flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#120b0e] border border-[#dc2626] rounded-md p-6 text-center shadow-2xl">
+            <h2 className="font-display text-3xl font-bold text-[#ef4444] tracking-wider mb-2">
+              CAUGHT BY THE EVIL NUN
+            </h2>
+            <p className="text-sm text-[#cbd5e1] mb-6">
+              Sister Madeline found you in the dark. Respawn at your last saved checkpoint or restart the map.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  const eng = engineRef.current;
+                  if (!eng) return;
+                  const cp = eng.lastCheckpoint;
+                  eng.controller.setSpawn(cp.x, cp.y, cp.z, cp.yaw);
+                  eng.nunAI?.resetToPatrol();
+                  setCaught(false);
+                }}
+                className="px-4 py-2.5 rounded-sm bg-[#93000a] hover:bg-[#b91c1c] text-white text-xs font-bold tracking-wider"
+              >
+                RESPAWN AT CHECKPOINT
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCaught(false);
+                  setCurrentMap({ ...currentMap });
+                }}
+                className="px-4 py-2.5 rounded-sm bg-[#1f2430] hover:bg-[#2d3444] border border-[#374151] text-xs font-bold tracking-wider"
+              >
+                RESTART MAP
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Top-Left: Health + Objective Card */}
       <div className="fixed top-5 left-5 flex flex-col gap-2 z-20 pointer-events-none">
@@ -492,12 +637,22 @@ export function EscapeForgeViewport({
         )}
       </div>
 
-      {/* Center Crosshair & [E] Prompt */}
+      {/* Center Crosshair & [E] / [H] Prompts */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white/90 shadow pointer-events-none z-10" />
-      {promptLabel && (
-        <div className="fixed top-[calc(50%+28px)] left-1/2 -translate-x-1/2 flex items-center gap-2.5 bg-[#12161d]/95 border border-white/20 rounded-md px-4 py-2 text-xs font-bold tracking-wider uppercase pointer-events-none z-20">
-          <span className="inline-flex items-center justify-center w-5 h-5 bg-[#eab94e] text-[#141820] rounded font-black">E</span>
-          <span>{promptLabel}</span>
+      {(promptLabel || (nearbyHideLabel && !hiding)) && (
+        <div className="fixed top-[calc(50%+28px)] left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-none z-20">
+          {promptLabel && (
+            <div className="flex items-center gap-2.5 bg-[#12161d]/95 border border-white/20 rounded-md px-4 py-2 text-xs font-bold tracking-wider uppercase">
+              <span className="inline-flex items-center justify-center w-5 h-5 bg-[#eab94e] text-[#141820] rounded font-black">E</span>
+              <span>{promptLabel}</span>
+            </div>
+          )}
+          {nearbyHideLabel && !hiding && (
+            <div className="flex items-center gap-2 bg-[#12161d]/95 border border-[#60a5fa]/40 rounded-md px-3.5 py-1.5 text-[11px] font-bold tracking-wider uppercase text-[#93c5fd]">
+              <span className="inline-flex items-center justify-center w-5 h-5 bg-[#1d3557] text-white rounded font-black">H</span>
+              <span>Hide in {nearbyHideLabel}</span>
+            </div>
+          )}
         </div>
       )}
 

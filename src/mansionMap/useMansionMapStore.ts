@@ -1,0 +1,234 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { CHECKPOINTS, MANSION_ROOMS, ROOM_BY_ID, resolveRoomAtPosition } from './mansionData';
+import type {
+  FloorFilterId,
+  MansionMapBridge,
+  PlayerTrackingState,
+} from './types';
+
+export interface CameraFocusRequest {
+  target: [number, number, number];
+  position?: [number, number, number];
+  nonce: number;
+}
+
+interface MansionMapStoreState extends PlayerTrackingState {
+  activeFloor: FloorFilterId;
+  selectedRoomId: string | null;
+  hoveredRoomId: string | null;
+  basementTopDown: boolean;
+  showSecretPassages: boolean;
+  cameraFocus: CameraFocusRequest | null;
+  zoomStep: { delta: number; nonce: number } | null;
+
+  // UI Actions
+  setActiveFloor: (floor: FloorFilterId) => void;
+  selectRoom: (roomId: string | null) => void;
+  hoverRoom: (roomId: string | null) => void;
+  setBasementTopDown: (topDown: boolean) => void;
+  setShowSecretPassages: (show: boolean) => void;
+  focusOnRoom: (roomId: string) => void;
+  focusOnPoint: (target: [number, number, number], position?: [number, number, number]) => void;
+  requestZoom: (delta: number) => void;
+  setDestinationRoom: (roomId: string | null) => void;
+  resetMapDiscovery: () => void;
+
+  // Game-state bridge actions
+  syncPlayerPosition: (worldX: number, worldY: number, worldZ: number, yaw: number) => void;
+  discoverRoom: (roomId: string) => void;
+  unlockRoom: (roomId: string) => void;
+  unlockDoor: (doorId: string) => void;
+  collectItem: (itemId: string) => void;
+  completeCheckpoint: (checkpointId: number) => void;
+}
+
+const INITIAL_DISCOVERED = ['ground-entrance', 'ground-staircase', 'ground-living'];
+const INITIAL_UNLOCKED_ROOMS = MANSION_ROOMS.filter((r) => !r.lockedByDefault).map((r) => r.id);
+
+const INITIAL_TRACKING: PlayerTrackingState = {
+  currentRoomId: 'ground-entrance',
+  worldPosition: [0, 0, 6],
+  yaw: 0,
+  discoveredRoomIds: INITIAL_DISCOVERED,
+  unlockedRoomIds: INITIAL_UNLOCKED_ROOMS,
+  unlockedDoorIds: [],
+  collectedItemIds: ['item-flashlight'],
+  completedCheckpointIds: [1],
+  activeCheckpointId: 2,
+  selectedDestinationRoomId: 'ground-living',
+};
+
+export const useMansionMapStore = create<MansionMapStoreState>()(
+  persist(
+    (set) => ({
+      ...INITIAL_TRACKING,
+      activeFloor: 'ground',
+      selectedRoomId: 'ground-entrance',
+      hoveredRoomId: null,
+      basementTopDown: false,
+      showSecretPassages: true,
+      cameraFocus: null,
+      zoomStep: null,
+
+      setActiveFloor: (floor) =>
+        set((state) => ({
+          activeFloor: floor,
+          basementTopDown: floor === 'basement' ? state.basementTopDown : false,
+        })),
+
+      selectRoom: (roomId) => set({ selectedRoomId: roomId }),
+
+      hoverRoom: (roomId) => set({ hoveredRoomId: roomId }),
+
+      setBasementTopDown: (topDown) => set({ basementTopDown: topDown }),
+
+      setShowSecretPassages: (show) => set({ showSecretPassages: show }),
+
+      focusOnRoom: (roomId) => {
+        const room = ROOM_BY_ID[roomId];
+        if (!room) return;
+        const target: [number, number, number] = [room.bounds.x, room.floorY + 1.0, room.bounds.z];
+        const position: [number, number, number] = [
+          room.bounds.x + Math.max(8, room.bounds.width * 0.9),
+          room.floorY + 11,
+          room.bounds.z + Math.max(9, room.bounds.depth * 0.95),
+        ];
+        set({
+          activeFloor: room.floor,
+          selectedRoomId: roomId,
+          cameraFocus: { target, position, nonce: Date.now() + Math.random() },
+        });
+      },
+
+      focusOnPoint: (target, position) =>
+        set({
+          cameraFocus: { target, position, nonce: Date.now() + Math.random() },
+        }),
+
+      requestZoom: (delta) =>
+        set({
+          zoomStep: { delta, nonce: Date.now() + Math.random() },
+        }),
+
+      setDestinationRoom: (roomId) => set({ selectedDestinationRoomId: roomId }),
+
+      resetMapDiscovery: () =>
+        set({
+          ...INITIAL_TRACKING,
+          activeFloor: 'ground',
+          selectedRoomId: 'ground-entrance',
+          basementTopDown: false,
+        }),
+
+      syncPlayerPosition: (worldX, worldY, worldZ, yaw) => {
+        const resolved = resolveRoomAtPosition(worldX, worldY, worldZ);
+        set((state) => {
+          const nextRoomId = resolved?.id ?? state.currentRoomId;
+          const alreadyDiscovered = state.discoveredRoomIds.includes(nextRoomId);
+          return {
+            worldPosition: [worldX, worldY, worldZ],
+            yaw,
+            currentRoomId: nextRoomId,
+            discoveredRoomIds: alreadyDiscovered
+              ? state.discoveredRoomIds
+              : [...state.discoveredRoomIds, nextRoomId],
+          };
+        });
+      },
+
+      discoverRoom: (roomId) =>
+        set((state) =>
+          state.discoveredRoomIds.includes(roomId)
+            ? state
+            : { discoveredRoomIds: [...state.discoveredRoomIds, roomId] }
+        ),
+
+      unlockRoom: (roomId) =>
+        set((state) => ({
+          unlockedRoomIds: state.unlockedRoomIds.includes(roomId)
+            ? state.unlockedRoomIds
+            : [...state.unlockedRoomIds, roomId],
+          discoveredRoomIds: state.discoveredRoomIds.includes(roomId)
+            ? state.discoveredRoomIds
+            : [...state.discoveredRoomIds, roomId],
+        })),
+
+      unlockDoor: (doorId) =>
+        set((state) =>
+          state.unlockedDoorIds.includes(doorId)
+            ? state
+            : { unlockedDoorIds: [...state.unlockedDoorIds, doorId] }
+        ),
+
+      collectItem: (itemId) =>
+        set((state) =>
+          state.collectedItemIds.includes(itemId)
+            ? state
+            : { collectedItemIds: [...state.collectedItemIds, itemId] }
+        ),
+
+      completeCheckpoint: (checkpointId) =>
+        set((state) => {
+          const completed = state.completedCheckpointIds.includes(checkpointId)
+            ? state.completedCheckpointIds
+            : [...state.completedCheckpointIds, checkpointId];
+          const nextCp = CHECKPOINTS.find((cp) => !completed.includes(cp.id))?.id ?? checkpointId;
+          const cpDef = CHECKPOINTS.find((cp) => cp.id === checkpointId);
+          const nextDest = CHECKPOINTS.find((cp) => cp.id === nextCp)?.roomId ?? state.selectedDestinationRoomId;
+          return {
+            completedCheckpointIds: completed,
+            activeCheckpointId: nextCp,
+            selectedDestinationRoomId: nextDest,
+            discoveredRoomIds:
+              cpDef && !state.discoveredRoomIds.includes(cpDef.roomId)
+                ? [...state.discoveredRoomIds, cpDef.roomId]
+                : state.discoveredRoomIds,
+          };
+        }),
+    }),
+    {
+      name: 'evil-nun-mansion-map-v1',
+      partialize: (state) => ({
+        currentRoomId: state.currentRoomId,
+        worldPosition: state.worldPosition,
+        yaw: state.yaw,
+        discoveredRoomIds: state.discoveredRoomIds,
+        unlockedRoomIds: state.unlockedRoomIds,
+        unlockedDoorIds: state.unlockedDoorIds,
+        collectedItemIds: state.collectedItemIds,
+        completedCheckpointIds: state.completedCheckpointIds,
+        activeCheckpointId: state.activeCheckpointId,
+        selectedDestinationRoomId: state.selectedDestinationRoomId,
+      }),
+    }
+  )
+);
+
+/**
+ * Singleton bridge object for external game engines or non-React scripts
+ * to push live player coordinates & events into the 3D Mansion Map.
+ */
+export const mansionMapBridge: MansionMapBridge = {
+  syncPlayerPosition: (x, y, z, yaw) => useMansionMapStore.getState().syncPlayerPosition(x, y, z, yaw),
+  discoverRoom: (roomId) => useMansionMapStore.getState().discoverRoom(roomId),
+  unlockRoom: (roomId) => useMansionMapStore.getState().unlockRoom(roomId),
+  unlockDoor: (doorId) => useMansionMapStore.getState().unlockDoor(doorId),
+  collectItem: (itemId) => useMansionMapStore.getState().collectItem(itemId),
+  completeCheckpoint: (checkpointId) => useMansionMapStore.getState().completeCheckpoint(checkpointId),
+  getState: () => {
+    const s = useMansionMapStore.getState();
+    return {
+      currentRoomId: s.currentRoomId,
+      worldPosition: s.worldPosition,
+      yaw: s.yaw,
+      discoveredRoomIds: s.discoveredRoomIds,
+      unlockedRoomIds: s.unlockedRoomIds,
+      unlockedDoorIds: s.unlockedDoorIds,
+      collectedItemIds: s.collectedItemIds,
+      completedCheckpointIds: s.completedCheckpointIds,
+      activeCheckpointId: s.activeCheckpointId,
+      selectedDestinationRoomId: s.selectedDestinationRoomId,
+    };
+  },
+};
