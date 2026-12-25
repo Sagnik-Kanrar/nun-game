@@ -1,0 +1,336 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Christmas Nightmare: The Nun&#39;s Curse — Gameplay HUD</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="25473aeccc4d53d9===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B0C7F1',
+        'on-primary': '#183153',
+        'primary-container': '#1D3557',
+        'on-primary-container': '#879EC6',
+        'secondary': '#EEC068',
+        'on-secondary': '#412D00',
+        'secondary-container': '#755400',
+        'on-secondary-container': '#F9CA71',
+        'tertiary': '#FFB3AE',
+        'on-tertiary': '#68000C',
+        'tertiary-container': '#6F030E',
+        'on-tertiary-container': '#FD706B',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#10141A',
+        'on-background': '#DFE2EB',
+        'surface': '#10141A',
+        'surface-dim': '#0A0E14',
+        'surface-bright': '#353940',
+        'surface-container-lowest': '#0A0E14',
+        'surface-container-low': '#181C22',
+        'surface-container': '#1C2026',
+        'surface-container-high': '#262A31',
+        'surface-container-highest': '#31353C',
+        'on-surface': '#DFE2EB',
+        'surface-variant': '#44474E',
+        'on-surface-variant': '#C4C6CF',
+        'outline': '#8E9099',
+        'outline-variant': '#44474E',
+        'inverse-surface': '#DFE2EB',
+        'inverse-on-surface': '#2D3137',
+        'inverse-primary': '#485F84',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Alegreya"', 'sans-serif'],
+        'headline': ['"Alegreya"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.8px', fontWeight: '700' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '1px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-secondary selection:text-on-secondary overflow-x-hidden">
+  <div class="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-surface-dim">
+    <!-- First-Person Flashlight Gameplay Scene -->
+    <img id="scene-bg" src="https://lh3.googleusercontent.com/aida/ALJJyrCeIy4gvc4mKlAQktVA0Th01tIW1Y9inlz5BHyx4h8kQhs4xW3lRm8DuqRgstMRZRnxkLvHFJvaVE6nlJyAjyphOBcvuxh1r91hyUQSNKNEXcaByZ0e1RpuPvqyYR3Ld6eePxbIZ_iXdmAkncVMH0cyj0nV4dHU7VkZJxq5RB19vtlLk1REVd5qxsyrj-_ufKlnYQUD1Sq_yv3PinwVE8InZ9ljIT61CPmcUZo3em8zGHVpfmA2sXjVhcYBes_FwnImputN" alt="First-person flashlight view inside a frost-covered Gothic Christmas church facing a locked oak door" class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-surface-enter ease-surface-enter" data-stitch-original-src="42afefe373cd6e53===../../images/gameplay_flashlight_church.jpg">
+
+    <!-- Subtle Perimeter Vignette (keeps center environment unobstructed) -->
+    <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-b from-surface-dim/70 via-transparent to-surface-dim/80 pointer-events-none"></div>
+
+    <!-- TOP HUD BAR: Objective Tracker + Health (Left) | Notification + Pause (Right) -->
+    <header class="relative z-10 flex items-start justify-between gap-gutter-md p-gutter-md md:p-page-margin">
+      <!-- Top-Left Cluster: Minimal Health + Objective Tracker -->
+      <div class="flex flex-col gap-gutter-sm max-w-xs sm:max-w-sm">
+        <!-- Small Health Indicator -->
+        <div class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest/85 border border-outline-variant/70 w-fit">
+          <span class="material-symbols-outlined text-tertiary text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+          <div class="w-24 h-1.5 rounded-full bg-surface-container-highest overflow-hidden" role="progressbar" aria-label="Health" aria-valuenow="82" aria-valuemin="0" aria-valuemax="100">
+            <div class="h-full bg-tertiary rounded-full" style="width: 82%;"></div>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">82%</span>
+        </div>
+
+        <!-- Objective Tracker -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-surface-container-lowest/80 border border-outline-variant/70">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <span class="font-label text-label-sm text-secondary uppercase tracking-wider" data-design-text-token="label-sm">
+              Objective
+            </span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+              01 / 02
+            </span>
+          </header>
+          <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            Unlock the Sanctuary Vestry Door
+          </p>
+        </article>
+      </div>
+
+      <!-- Top-Right Cluster: Item Collection Notification + Pause Button -->
+      <div class="flex items-start gap-gutter-sm">
+        <!-- Item Collection Notification Toast -->
+        <div id="item-toast" role="status" class="hidden sm:flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-surface-container-lowest/90 border border-secondary/70">
+          <span class="material-symbols-outlined text-secondary text-title-lg" aria-hidden="true">vpn_key</span>
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-secondary uppercase" data-design-text-token="label-sm">
+              Item Collected
+            </span>
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+              Brass Vestry Key
+            </span>
+          </div>
+        </div>
+
+        <!-- Pause Button -->
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause game" onclick="togglePause(true)" class="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface-container-lowest/85 text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pause</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CENTER VIEWPORT: Minimal Reticle + Contextual Interaction Prompt -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-gutter-md pointer-events-none">
+      <!-- Subtle Center Dot -->
+      <div aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-on-surface/80 mb-gutter-lg"></div>
+
+      <!-- Interaction Button -->
+      <!-- COMPONENT: button-with-icon -->
+      <button id="interact-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="triggerInteract()" class="pointer-events-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-surface-container-lowest/90 text-on-surface border border-secondary/70 transition-colors duration-state-change ease-state-change hover:bg-surface-container-low hover:border-secondary">
+        <span class="font-mono text-mono-sm text-on-secondary bg-secondary px-gutter-xs py-gutter-xs rounded-sm" data-design-text-token="mono-sm">E</span>
+        <span id="interact-label" class="font-label text-label-lg uppercase" data-design-text-token="label-lg">
+          Unlock Vestry Door
+        </span>
+      </button>
+    </main>
+
+    <!-- BOTTOM HUD BAR: Stamina & Movement (Left) | Quick Inventory (Center) | Flashlight Battery (Right) -->
+    <footer class="relative z-10 grid grid-cols-1 md:grid-cols-3 items-end gap-gutter-md p-gutter-md md:p-page-margin">
+      <!-- Bottom-Left: Stamina Bar + Crouch & Run Controls -->
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest/85 border border-outline-variant/70 w-fit">
+          <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">directions_run</span>
+          <div class="w-32 h-1.5 rounded-full bg-surface-container-highest overflow-hidden" role="progressbar" aria-label="Stamina" aria-valuenow="74" aria-valuemin="0" aria-valuemax="100">
+            <div class="h-full bg-primary rounded-full" style="width: 74%;"></div>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">74%</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button id="crouch-btn" type="button" onclick="toggleStance(&#39;crouch&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest/85 text-on-surface-variant border border-outline-variant/70 transition-colors duration-state-change ease-state-change hover:border-primary hover:text-on-surface">
+            <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">[C]</span>
+            <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Crouch</span>
+          </button>
+
+          <button id="run-btn" type="button" onclick="toggleStance(&#39;run&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest/85 text-on-surface-variant border border-outline-variant/70 transition-colors duration-state-change ease-state-change hover:border-primary hover:text-on-surface">
+            <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">[SHIFT]</span>
+            <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Run</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom-Center: Compact Quick Inventory Slots -->
+      <div class="flex items-center justify-start md:justify-center gap-gutter-sm" role="toolbar" aria-label="Quick Inventory">
+        <button type="button" onclick="selectSlot(0)" data-slot="0" class="inv-slot relative flex flex-col items-center justify-center w-14 h-14 rounded-sm bg-surface-container-lowest/90 border border-secondary text-secondary transition-colors duration-state-change ease-state-change" aria-label="Slot 1: Flashlight">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">flashlight_on</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">1</span>
+        </button>
+
+        <button type="button" onclick="selectSlot(1)" data-slot="1" class="inv-slot relative flex flex-col items-center justify-center w-14 h-14 rounded-sm bg-surface-container-lowest/85 border border-outline-variant text-on-surface transition-colors duration-state-change ease-state-change hover:border-secondary" aria-label="Slot 2: Brass Vestry Key">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">vpn_key</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2</span>
+        </button>
+
+        <button type="button" onclick="selectSlot(2)" data-slot="2" class="inv-slot relative flex flex-col items-center justify-center w-14 h-14 rounded-sm bg-surface-container-lowest/85 border border-outline-variant text-on-surface transition-colors duration-state-change ease-state-change hover:border-secondary" aria-label="Slot 3: Spare Battery">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">battery_charging_full</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3</span>
+        </button>
+
+        <button type="button" onclick="selectSlot(3)" data-slot="3" class="inv-slot relative flex flex-col items-center justify-center w-14 h-14 rounded-sm bg-surface-container-lowest/60 border border-outline-variant/50 text-outline transition-colors duration-state-change ease-state-change" aria-label="Slot 4: Empty">
+          <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Right: Flashlight Battery Indicator -->
+      <div class="flex items-center justify-start md:justify-end">
+        <button id="flashlight-btn" type="button" onclick="toggleFlashlight()" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-surface-container-lowest/85 border border-outline-variant/70 transition-colors duration-state-change ease-state-change hover:border-secondary">
+          <span id="flashlight-icon" class="material-symbols-outlined text-secondary text-title-lg" aria-hidden="true">flashlight_on</span>
+          <div class="flex flex-col items-start gap-gutter-xs">
+            <div class="flex items-center justify-between w-24">
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">[F] BEAM</span>
+              <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">68%</span>
+            </div>
+            <div class="w-24 h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+              <div class="h-full bg-secondary rounded-full" style="width: 68%;"></div>
+            </div>
+          </div>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Pause Overlay -->
+    <div id="pause-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title" class="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-scrim/80">
+      <article class="w-full max-w-sm flex flex-col gap-gutter-md p-gutter-lg rounded-sm bg-surface-container-low border border-outline-variant">
+        <header class="flex flex-col gap-gutter-xs border-b border-outline-variant/60 pb-gutter-sm">
+          <h2 id="pause-title" class="font-headline text-headline-md text-on-surface uppercase" data-design-text-token="headline-md">
+            Game Paused
+          </h2>
+          <p class="font-label text-label-sm text-secondary uppercase" data-design-text-token="label-sm">
+            Chapter 03 — The Nun&#39;s Church
+          </p>
+        </header>
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" onclick="togglePause(false)" class="w-full px-gutter-lg py-gutter-sm rounded-sm bg-secondary text-on-secondary font-label text-label-lg uppercase hover:bg-on-secondary-container">
+            <span data-design-text-token="label-lg">Resume</span>
+          </button>
+          <button type="button" onclick="togglePause(false)" class="w-full px-gutter-lg py-gutter-sm rounded-sm bg-surface-container text-on-surface border border-outline-variant font-label text-label-lg uppercase hover:border-secondary">
+            <span data-design-text-token="label-lg">Settings</span>
+          </button>
+          <button type="button" onclick="togglePause(false)" class="w-full px-gutter-lg py-gutter-sm rounded-sm bg-tertiary-container text-on-tertiary-container border border-error/40 font-label text-label-lg uppercase hover:bg-error-container">
+            <span data-design-text-token="label-lg">Quit to Menu</span>
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    let flashlightOn = true;
+    function toggleFlashlight() {
+      flashlightOn = !flashlightOn;
+      const bg = document.getElementById('scene-bg');
+      const icon = document.getElementById('flashlight-icon');
+      if (bg) bg.style.opacity = flashlightOn ? '1' : '0.35';
+      if (icon) icon.textContent = flashlightOn ? 'flashlight_on' : 'flashlight_off';
+    }
+
+    function toggleStance(mode) {
+      const crouchBtn = document.getElementById('crouch-btn');
+      const runBtn = document.getElementById('run-btn');
+      if (!crouchBtn || !runBtn) return;
+      crouchBtn.classList.toggle('border-secondary', mode === 'crouch');
+      crouchBtn.classList.toggle('text-secondary', mode === 'crouch');
+      runBtn.classList.toggle('border-secondary', mode === 'run');
+      runBtn.classList.toggle('text-secondary', mode === 'run');
+    }
+
+    function selectSlot(index) {
+      document.querySelectorAll('.inv-slot').forEach((el, idx) => {
+        if (idx === index) {
+          el.classList.add('border-secondary', 'text-secondary');
+          el.classList.remove('border-outline-variant', 'text-on-surface');
+        } else {
+          el.classList.remove('border-secondary', 'text-secondary');
+          el.classList.add('border-outline-variant');
+        }
+      });
+    }
+
+    function triggerInteract() {
+      const label = document.getElementById('interact-label');
+      if (label) {
+        label.textContent = 'Vestry Door Unlocked';
+      }
+    }
+
+    function togglePause(open) {
+      const modal = document.getElementById('pause-modal');
+      if (modal) modal.hidden = !open;
+    }
+  </script>
+
+
+</body></html>

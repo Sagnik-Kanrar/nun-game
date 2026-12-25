@@ -1,0 +1,328 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Christmas Nightmare: The Nun&#39;s Curse — Main Menu</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="25473aeccc4d53d9===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B0C7F1',
+        'on-primary': '#183153',
+        'primary-container': '#1D3557',
+        'on-primary-container': '#879EC6',
+        'secondary': '#EEC068',
+        'on-secondary': '#412D00',
+        'secondary-container': '#755400',
+        'on-secondary-container': '#F9CA71',
+        'tertiary': '#FFB3AE',
+        'on-tertiary': '#68000C',
+        'tertiary-container': '#6F030E',
+        'on-tertiary-container': '#FD706B',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#10141A',
+        'on-background': '#DFE2EB',
+        'surface': '#10141A',
+        'surface-dim': '#0A0E14',
+        'surface-bright': '#353940',
+        'surface-container-lowest': '#0A0E14',
+        'surface-container-low': '#181C22',
+        'surface-container': '#1C2026',
+        'surface-container-high': '#262A31',
+        'surface-container-highest': '#31353C',
+        'on-surface': '#DFE2EB',
+        'surface-variant': '#44474E',
+        'on-surface-variant': '#C4C6CF',
+        'outline': '#8E9099',
+        'outline-variant': '#44474E',
+        'inverse-surface': '#DFE2EB',
+        'inverse-on-surface': '#2D3137',
+        'inverse-primary': '#485F84',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Alegreya"', 'sans-serif'],
+        'headline': ['"Alegreya"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.8px', fontWeight: '700' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '1px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes snowfall {
+      0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      15% { opacity: 0.7; }
+      85% { opacity: 0.7; }
+      100% { transform: translateY(105vh) translateX(24px); opacity: 0; }
+    }
+    .snowflake {
+      position: absolute;
+      top: -10vh;
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: snowfall linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .snowflake { animation: none; display: none; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-secondary selection:text-on-secondary overflow-x-hidden">
+  <div class="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-surface-dim">
+    <!-- Background 3D Scene -->
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrBa_7mG89y8njjARs4Nh2AC_BdmvywWIpPVIDKzIdc6Tu0n8dN98utyuLEuwMkGVn16chnQZVyHMqf7ddydvn4uXBudWY2AS7Pe7qUoq7nn4vL_P3K294RRnchoXrpFoJZmvG0qaQJHYjev7b8WPlUEawyxyZHMY5Ja-pPNNYGczelqOZW0kTl5xtQM6zUF7VChMlQL-XAzO5CC1pZQCQVGIICdt78KU1gdz3hE5byH-J0Ax9A2cYNrdXo" alt="Snowbound Gothic church under a full moon with a lit Christmas tree and the Nun standing in the fog" class="absolute inset-0 w-full h-full object-cover object-center" data-stitch-original-src="953553be83f012d3===../../images/main_menu_church.jpg">
+
+    <!-- Atmospheric Left-Weighted Scrim for Readability -->
+    <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-surface-dim/95 via-surface-dim/75 to-surface-dim/20"></div>
+    <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-surface-dim/90 via-transparent to-surface-dim/50"></div>
+
+    <!-- Subtle Animated Snowfall Layer -->
+    <div id="snow-layer" aria-hidden="true" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+
+    <!-- Top Utility Bar -->
+    <header class="relative z-10 flex items-center justify-between px-gutter-md md:px-page-margin pt-gutter-lg">
+      <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest/80 border border-outline-variant/60">
+        <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+        <span class="font-mono text-mono-sm text-on-surface-variant uppercase tracking-wider" data-design-text-token="mono-sm">
+          St. Jude Parish • Dec 24, 23:47
+        </span>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest/80 border border-outline-variant/60">
+        <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">headphones</span>
+        <span class="font-mono text-mono-sm text-on-surface-variant uppercase" data-design-text-token="mono-sm">
+          3D Audio Recommended
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content: Title + Menu Stack -->
+    <main class="relative z-10 flex-1 flex flex-col justify-center px-gutter-md md:px-page-margin py-section max-w-2xl">
+      <div class="flex flex-col gap-gutter-sm mb-gutter-xl">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="h-px w-8 bg-secondary" aria-hidden="true"></span>
+          <p class="font-label text-label-sm text-secondary uppercase tracking-widest" data-design-text-token="label-sm">
+            Survival Horror Experience
+          </p>
+        </div>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-wider text-balance">
+          Christmas Nightmare
+        </h1>
+
+        <p class="font-headline text-headline-lg-mobile md:text-headline-md text-secondary uppercase tracking-widest" data-design-text-token="headline-md">
+          The Nun&#39;s Curse
+        </p>
+      </div>
+
+      <!-- Menu Navigation Stack -->
+      <nav aria-label="Main Menu" class="flex flex-col gap-gutter-sm w-full max-w-xs sm:max-w-sm">
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="selectMenuItem(&#39;NEW GAME&#39;)" class="w-full inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-secondary text-on-secondary border border-secondary transition-colors duration-state-change ease-state-change hover:bg-on-secondary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="font-label text-label-lg uppercase" data-design-text-token="label-lg">New Game</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </button>
+
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="selectMenuItem(&#39;CONTINUE&#39;)" class="w-full inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-surface-container-low/90 text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="font-label text-label-lg uppercase" data-design-text-token="label-lg">Continue</span>
+          <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">CH. 02</span>
+        </button>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="selectMenuItem(&#39;CHAPTERS&#39;)" class="w-full inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-surface-container-low/90 text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="font-label text-label-lg uppercase" data-design-text-token="label-lg">Chapters</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">02 / 06</span>
+        </button>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="selectMenuItem(&#39;SETTINGS&#39;)" class="w-full inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-surface-container-low/90 text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="font-label text-label-lg uppercase" data-design-text-token="label-lg">Settings</span>
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">tune</span>
+        </button>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="toggleHowToPlay(true)" class="w-full inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-surface-container-low/90 text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:border-secondary hover:text-secondary hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="font-label text-label-lg uppercase" data-design-text-token="label-lg">How to Play</span>
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">help_outline</span>
+        </button>
+
+        <!-- COMPONENT: button-destructive -->
+        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="selectMenuItem(&#39;EXIT&#39;)" class="w-full inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-tertiary-container/80 text-on-tertiary-container border border-error/40 transition-colors duration-state-change ease-state-change hover:bg-error-container hover:text-on-error-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-error">
+          <span class="font-label text-label-lg uppercase" data-design-text-token="label-lg">Exit</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">power_settings_new</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Bottom Status Footer -->
+    <footer class="relative z-10 flex flex-wrap items-center justify-between gap-gutter-md px-gutter-md md:px-page-margin pb-gutter-lg">
+      <p id="menu-status" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+        Survive until dawn. Do not let her hear your footsteps in the snow.
+      </p>
+      <div class="flex items-center gap-gutter-md">
+        <span class="font-mono text-mono-sm text-outline uppercase tabular-nums" data-design-text-token="mono-sm">
+          BUILD 1.0.4 • DX12
+        </span>
+      </div>
+    </footer>
+
+    <!-- How To Play Modal Overlay -->
+    <div id="how-to-play-modal" hidden role="dialog" aria-modal="true" aria-labelledby="how-to-play-title" class="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-scrim/80">
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full max-w-lg flex flex-col gap-gutter-md p-gutter-lg rounded-sm bg-surface-container-low border border-outline-variant">
+        <header class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant/60 pb-gutter-sm">
+          <div>
+            <h2 id="how-to-play-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+              Survival Guide
+            </h2>
+            <p class="font-label text-label-sm text-secondary uppercase" data-design-text-token="label-sm">
+              Controls &amp; Core Mechanics
+            </p>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close guide" onclick="toggleHowToPlay(false)" class="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-surface-container text-on-surface border border-outline-variant hover:border-secondary hover:text-secondary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <div class="flex items-center justify-between p-gutter-sm rounded-sm bg-surface-container border border-outline-variant/50">
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Flashlight</span>
+            <span class="font-mono text-mono-sm text-secondary px-gutter-xs py-gutter-xs rounded-sm bg-surface-container-high" data-design-text-token="mono-sm">[F]</span>
+          </div>
+          <div class="flex items-center justify-between p-gutter-sm rounded-sm bg-surface-container border border-outline-variant/50">
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Interact / Hide</span>
+            <span class="font-mono text-mono-sm text-secondary px-gutter-xs py-gutter-xs rounded-sm bg-surface-container-high" data-design-text-token="mono-sm">[E]</span>
+          </div>
+          <div class="flex items-center justify-between p-gutter-sm rounded-sm bg-surface-container border border-outline-variant/50">
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Sprint</span>
+            <span class="font-mono text-mono-sm text-secondary px-gutter-xs py-gutter-xs rounded-sm bg-surface-container-high" data-design-text-token="mono-sm">[SHIFT]</span>
+          </div>
+          <div class="flex items-center justify-between p-gutter-sm rounded-sm bg-surface-container border border-outline-variant/50">
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Crouch</span>
+            <span class="font-mono text-mono-sm text-secondary px-gutter-xs py-gutter-xs rounded-sm bg-surface-container-high" data-design-text-token="mono-sm">[C]</span>
+          </div>
+        </div>
+
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Conserve flashlight batteries in dark corridors, hide inside cupboards when the Nun&#39;s hymn grows louder, and gather keys to unlock the village escape route.
+        </p>
+
+        <footer class="flex justify-end pt-gutter-sm border-t border-outline-variant/60">
+          <button type="button" onclick="toggleHowToPlay(false)" class="px-gutter-lg py-gutter-sm rounded-sm bg-secondary text-on-secondary font-label text-label-lg uppercase hover:bg-on-secondary-container">
+            <span data-design-text-token="label-lg">Close</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function spawnSnow() {
+      const layer = document.getElementById('snow-layer');
+      if (!layer) return;
+      const count = 28;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'snowflake bg-on-surface/50';
+        const size = (i % 3 === 0) ? 4 : 2;
+        flake.style.width = size + 'px';
+        flake.style.height = size + 'px';
+        flake.style.left = ((i * 37) % 100) + '%';
+        flake.style.animationDuration = (7 + (i % 6) * 2) + 's';
+        flake.style.animationDelay = (-1 * (i % 8)) + 's';
+        layer.appendChild(flake);
+      }
+    })();
+
+    function selectMenuItem(label) {
+      const status = document.getElementById('menu-status');
+      if (!status) return;
+      if (label === 'NEW GAME') {
+        status.textContent = 'Starting Chapter 01: The Christmas Arrival...';
+      } else if (label === 'CONTINUE') {
+        status.textContent = 'Resuming Chapter 02: The Haunted Orphanage...';
+      } else if (label === 'CHAPTERS') {
+        status.textContent = '2 of 6 chapters unlocked. Select a chapter to replay.';
+      } else if (label === 'SETTINGS') {
+        status.textContent = 'Opening graphics, audio, and difficulty configuration.';
+      } else if (label === 'EXIT') {
+        status.textContent = 'Progress is auto-saved at every sanctuary checkpoint.';
+      }
+    }
+
+    function toggleHowToPlay(open) {
+      const modal = document.getElementById('how-to-play-modal');
+      if (!modal) return;
+      modal.hidden = !open;
+    }
+  </script>
+
+
+</body></html>

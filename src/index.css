@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #b0c7f1;
+  --color-on-primary: #183153;
+  --color-primary-container: #1d3557;
+  --color-on-primary-container: #879ec6;
+
+  --color-secondary: #eec068;
+  --color-on-secondary: #412d00;
+  --color-secondary-container: #755400;
+  --color-on-secondary-container: #f9ca71;
+
+  --color-tertiary: #ffb3ae;
+  --color-on-tertiary: #68000c;
+  --color-tertiary-container: #6f030e;
+  --color-on-tertiary-container: #fd706b;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  --color-background: #10141a;
+  --color-on-background: #dfe2eb;
+  --color-surface: #10141a;
+  --color-surface-dim: #0a0e14;
+  --color-surface-bright: #353940;
+  --color-surface-container-lowest: #0a0e14;
+  --color-surface-container-low: #181c22;
+  --color-surface-container: #1c2026;
+  --color-surface-container-high: #262a31;
+  --color-surface-container-highest: #31353c;
+  --color-on-surface: #dfe2eb;
+  --color-surface-variant: #44474e;
+  --color-on-surface-variant: #c4c6cf;
+  --color-outline: #8e9099;
+  --color-outline-variant: #44474e;
+  --color-scrim: #000000;
+
+  --font-display: "Alegreya", Georgia, serif;
+  --font-headline: "Alegreya", Georgia, serif;
+  --font-title: "Recursive", system-ui, sans-serif;
+  --font-body: "Recursive", system-ui, sans-serif;
+  --font-label: "Recursive", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    background-color: #10141a;
+    color: #dfe2eb;
+    font-family: var(--font-body);
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: #eec068;
+    color: #412d00;
+  }
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(26px, 108vh, 0);
+    opacity: 0;
+  }
+}
+
+.snowflake {
+  position: absolute;
+  top: -10vh;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes route-dash {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.route-flow {
+  animation: route-dash 2.8s linear infinite;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.42;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  34% {
+    opacity: 0.28;
+  }
+  42% {
+    opacity: 0.88;
+  }
+  70% {
+    opacity: 0.96;
+  }
+  84% {
+    opacity: 0.55;
+  }
+}
+
+.beam-flicker {
+  animation: flicker 0.65s infinite;
+}
+
+@keyframes breathe-vignette {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.82;
+  }
+}
+
+.danger-vignette {
+  animation: breathe-vignette 1.2s ease-in-out infinite;
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.screen-enter {
+  animation: screen-enter 280ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake,
+  .route-flow,
+  .beam-flicker,
+  .danger-vignette,
+  .screen-enter {
+    animation: none !important;
+  }
+  .snowflake {
+    display: none;
+  }
+}
