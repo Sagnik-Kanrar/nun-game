@@ -1035,6 +1035,147 @@ function buildBasementWetStoneFloor(maxAnisotropy: number): GeneratedTextureBund
 }
 
 /**
+ * 10. Photorealistic Aged Attic Wood (floorboards, roof sheathing, or vertical wall planks)
+ */
+function buildAtticWoodTexture(
+  variant: 'floor' | 'roof' | 'wall',
+  maxAnisotropy: number
+): GeneratedTextureBundle {
+  const [albedoC, ag] = makeCanvas();
+  const [heightC, hg] = makeCanvas();
+  const [roughC, rg] = makeCanvas();
+  const [aoC, aog] = makeCanvas();
+
+  const seed = variant === 'floor' ? 1801 : variant === 'roof' ? 1901 : 2001;
+  const n1 = makeTileableNoise(6, seed);
+  const n2 = makeTileableNoise(18, seed + 1);
+  const n3 = makeTileableNoise(48, seed + 2);
+  const rng = makeRng(seed + 3);
+
+  const plankCount = variant === 'floor' ? 6 : variant === 'roof' ? 7 : 8;
+  const isVertical = variant === 'wall';
+
+  const plankTone: number[] = [];
+  const plankShift: number[] = [];
+  for (let p = 0; p < plankCount; p++) {
+    plankTone.push(0.78 + rng() * 0.44);
+    plankShift.push(rng() * 10);
+  }
+
+  const aImg = ag.createImageData(SIZE, SIZE);
+  const hImg = hg.createImageData(SIZE, SIZE);
+  const rImg = rg.createImageData(SIZE, SIZE);
+  const aoImg = aog.createImageData(SIZE, SIZE);
+
+  for (let y = 0; y < SIZE; y++) {
+    const v = y / SIZE;
+    for (let x = 0; x < SIZE; x++) {
+      const u = x / SIZE;
+      const across = isVertical ? u : v;
+      const along = isVertical ? v : u;
+
+      const pIdx = Math.min(plankCount - 1, Math.floor(across * plankCount));
+      const pFrac = (across * plankCount) % 1;
+      const pTone = plankTone[pIdx];
+      const pOff = plankShift[pIdx];
+
+      // Occasional end-to-end staggered board seam
+      const buttPos = ((pIdx * 0.37) % 0.8) + 0.1;
+      const buttGap = Math.abs(along - buttPos) < 0.004;
+      const edgeGap = pFrac < 0.028 || pFrac > 0.972 || buttGap;
+
+      // Multi-frequency wood grain & growth ring knots
+      const warp = n1(u + pOff * 0.1, v) * 0.18 + n2(u, v) * 0.06;
+      const ring = Math.sin((pFrac * 18 + warp * 24 + pOff) * Math.PI) * 0.5 + 0.5;
+      const fineFiber = n3(isVertical ? u * 2.5 : u * 0.35, isVertical ? v * 0.35 : v * 2.5);
+      const dust = THREE.MathUtils.clamp((n1(u * 1.1, v * 1.1) - 0.54) * 2.2, 0, 0.45);
+      const grime = fbmTile(u, v, [n1, n2]);
+
+      let baseR: number;
+      let baseG: number;
+      let baseB: number;
+      if (variant === 'floor') {
+        baseR = 88;
+        baseG = 66;
+        baseB = 46;
+      } else if (variant === 'roof') {
+        baseR = 64;
+        baseG = 48;
+        baseB = 34;
+      } else {
+        baseR = 78;
+        baseG = 62;
+        baseB = 46;
+      }
+
+      const shade = edgeGap
+        ? 0.24
+        : pTone * (0.72 + ring * 0.26 + (fineFiber - 0.5) * 0.2) * (0.82 + grime * 0.26);
+
+      // Subtle dusty pale ash veil over high rough areas
+      const r = baseR * shade * (1 - dust * 0.3) + 128 * (dust * 0.3);
+      const g = baseG * shade * (1 - dust * 0.3) + 124 * (dust * 0.3);
+      const b = baseB * shade * (1 - dust * 0.3) + 114 * (dust * 0.3);
+
+      const i = (y * SIZE + x) * 4;
+      aImg.data[i] = Math.round(THREE.MathUtils.clamp(r, 10, 168));
+      aImg.data[i + 1] = Math.round(THREE.MathUtils.clamp(g, 8, 152));
+      aImg.data[i + 2] = Math.round(THREE.MathUtils.clamp(b, 6, 134));
+      aImg.data[i + 3] = 255;
+
+      const hVal = edgeGap
+        ? 22
+        : THREE.MathUtils.clamp(142 + (ring - 0.5) * 52 + (fineFiber - 0.5) * 44, 40, 235);
+      hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = Math.round(hVal);
+      hImg.data[i + 3] = 255;
+
+      const rVal = edgeGap
+        ? 248
+        : THREE.MathUtils.clamp(192 + dust * 55 + (1 - ring) * 28 + (fineFiber - 0.5) * 25, 118, 252);
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = Math.round(rVal);
+      rImg.data[i + 3] = 255;
+
+      const aoVal = edgeGap
+        ? 52
+        : THREE.MathUtils.clamp(238 - (1 - grime) * 40 - (pFrac < 0.08 || pFrac > 0.92 ? 42 : 0), 70, 255);
+      aoImg.data[i] = aoImg.data[i + 1] = aoImg.data[i + 2] = Math.round(aoVal);
+      aoImg.data[i + 3] = 255;
+    }
+  }
+
+  ag.putImageData(aImg, 0, 0);
+  hg.putImageData(hImg, 0, 0);
+  rg.putImageData(rImg, 0, 0);
+  aog.putImageData(aoImg, 0, 0);
+
+  // Hand-driven iron nail heads near plank joints
+  for (let p = 0; p < plankCount; p++) {
+    const buttPos = ((p * 0.37) % 0.8) + 0.1;
+    for (const off of [-0.025, 0.025]) {
+      for (const side of [0.22, 0.78]) {
+        const px = isVertical ? ((p + side) / plankCount) * SIZE : (buttPos + off) * SIZE;
+        const py = isVertical ? (buttPos + off) * SIZE : ((p + side) / plankCount) * SIZE;
+        ag.fillStyle = '#1b1714';
+        ag.beginPath();
+        ag.arc(px, py, 2.2, 0, Math.PI * 2);
+        ag.fill();
+        hg.fillStyle = '#202020';
+        hg.beginPath();
+        hg.arc(px, py, 2.4, 0, Math.PI * 2);
+        hg.fill();
+      }
+    }
+  }
+
+  return {
+    albedo: configureTexture(albedoC, true, maxAnisotropy),
+    normal: heightToNormalTexture(heightC, variant === 'floor' ? 3.2 : 2.8, maxAnisotropy),
+    roughness: configureTexture(roughC, false, maxAnisotropy),
+    ao: configureTexture(aoC, false, maxAnisotropy),
+  };
+}
+
+/**
  * Factory returning procedural haunted PBR wall texture sets that replace
  * the flat/red-patched PNGs while keeping zero external dependencies.
  */
@@ -1062,6 +1203,12 @@ export function buildHauntedWallTextureSet(name: string, maxAnisotropy: number):
       return buildBasementGreenConcrete(maxAnisotropy);
     case 'basement_wet_stone_floor':
       return buildBasementWetStoneFloor(maxAnisotropy);
+    case 'attic_aged_planks':
+      return buildAtticWoodTexture('floor', maxAnisotropy);
+    case 'attic_roof_timber':
+      return buildAtticWoodTexture('roof', maxAnisotropy);
+    case 'attic_wood_wall':
+      return buildAtticWoodTexture('wall', maxAnisotropy);
     default:
       return null;
   }

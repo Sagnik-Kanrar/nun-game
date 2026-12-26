@@ -119,24 +119,26 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
     const floorY = room.floorY ?? 0;
     const top = floorY + height;
 
-    // Beams run across the shorter span; skipped where stairs or balconies need headroom
-    const alongX = width <= depth;
-    const length = alongX ? width : depth;
-    const run = alongX ? depth : width;
-    const count = Math.floor(run / 2);
-    for (let i = 1; i <= count; i++) {
-      const off = -run / 2 + (run * i) / (count + 1);
-      const bx = alongX ? x : x + off;
-      const bz = alongX ? z + off : z;
-      const hx = (alongX ? length : 0.18) / 2;
-      const hz = (alongX ? 0.18 : length) / 2;
-      const blocked = walkables.some((w) => {
-        const high = Math.max(w.yStart, w.yEnd);
-        return high > top - 2.1 && high <= top + 0.3 && high > floorY + 0.1 &&
-          w.minX < bx + hx && w.maxX > bx - hx && w.minZ < bz + hz && w.maxZ > bz - hz;
-      });
-      if (blocked) continue;
-      place(beams, bx, top - 0.11, bz, 0, 0, hx * 2, 0.22, hz * 2);
+    // Beams run across the shorter span; skipped where stairs, balconies, or pitched attic roofs apply
+    if (!room.skipCeiling) {
+      const alongX = width <= depth;
+      const length = alongX ? width : depth;
+      const run = alongX ? depth : width;
+      const count = Math.floor(run / 2);
+      for (let i = 1; i <= count; i++) {
+        const off = -run / 2 + (run * i) / (count + 1);
+        const bx = alongX ? x : x + off;
+        const bz = alongX ? z + off : z;
+        const hx = (alongX ? length : 0.18) / 2;
+        const hz = (alongX ? 0.18 : length) / 2;
+        const blocked = walkables.some((w) => {
+          const high = Math.max(w.yStart, w.yEnd);
+          return high > top - 2.1 && high <= top + 0.3 && high > floorY + 0.1 &&
+            w.minX < bx + hx && w.maxX > bx - hx && w.minZ < bz + hz && w.maxZ > bz - hz;
+        });
+        if (blocked) continue;
+        place(beams, bx, top - 0.11, bz, 0, 0, hx * 2, 0.22, hz * 2);
+      }
     }
 
     // One crack per wall, kept above the wainscot and clear of doors and windows
@@ -157,35 +159,37 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
     }
 
     // Paintings (above ground) or rusted chains (basement), plus a wall lamp, on clear wall space
-    walls.forEach((w, i) => {
-      const alongX = w.side === 'north' || w.side === 'south';
-      const span = alongX ? width : depth;
-      const at = (f: number) => ({ px: alongX ? x + span * f : w.px, pz: alongX ? w.pz : z + span * f });
-      const a = at(-0.27);
-      if (!nearOpening(room, w.side, a.px, a.pz)) {
-        if (floorY >= 0) {
-          const pMesh = new THREE.Mesh(plane, paintMat);
-          pMesh.position.set(a.px, floorY + 1.9, a.pz);
-          pMesh.rotation.y = w.rot;
-          pMesh.rotation.z = (rand() - 0.5) * 0.18; // Slightly crooked horror frames
-          pMesh.scale.set(0.7, 0.95, 1);
-          scene.add(pMesh);
-        } else {
-          for (let k = 0; k < 9; k++) {
-            place(links, a.px + Math.sin(w.rot) * 0.04, floorY + 2.1 - k * 0.09, a.pz + Math.cos(w.rot) * 0.04, 0, w.rot + (k % 2) * 1.2, 1, 1.4, 1);
+    if (!room.skipCeiling) {
+      walls.forEach((w, i) => {
+        const alongX = w.side === 'north' || w.side === 'south';
+        const span = alongX ? width : depth;
+        const at = (f: number) => ({ px: alongX ? x + span * f : w.px, pz: alongX ? w.pz : z + span * f });
+        const a = at(-0.27);
+        if (!nearOpening(room, w.side, a.px, a.pz)) {
+          if (floorY >= 0) {
+            const pMesh = new THREE.Mesh(plane, paintMat);
+            pMesh.position.set(a.px, floorY + 1.9, a.pz);
+            pMesh.rotation.y = w.rot;
+            pMesh.rotation.z = (rand() - 0.5) * 0.18; // Slightly crooked horror frames
+            pMesh.scale.set(0.7, 0.95, 1);
+            scene.add(pMesh);
+          } else {
+            for (let k = 0; k < 9; k++) {
+              place(links, a.px + Math.sin(w.rot) * 0.04, floorY + 2.1 - k * 0.09, a.pz + Math.cos(w.rot) * 0.04, 0, w.rot + (k % 2) * 1.2, 1, 1.4, 1);
+            }
           }
         }
-      }
-      const b = at(0.27);
-      if (i % 2 === 0 && !nearOpening(room, w.side, b.px, b.pz)) {
-        const ox = Math.sin(w.rot) * 0.09, oz = Math.cos(w.rot) * 0.09;
-        add(armGeo, ironMat, b.px, floorY + 1.85, b.pz, w.rot);
-        add(lampGeo, lampMat, b.px + ox, floorY + 2.02, b.pz + oz, 0);
-        const sconceGlow = new THREE.PointLight('#ffbd6e', 1.05, 7.5, 1.6);
-        sconceGlow.position.set(b.px + ox * 2, floorY + 2.02, b.pz + oz * 2);
-        scene.add(sconceGlow);
-      }
-    });
+        const b = at(0.27);
+        if (i % 2 === 0 && !nearOpening(room, w.side, b.px, b.pz)) {
+          const ox = Math.sin(w.rot) * 0.09, oz = Math.cos(w.rot) * 0.09;
+          add(armGeo, ironMat, b.px, floorY + 1.85, b.pz, w.rot);
+          add(lampGeo, lampMat, b.px + ox, floorY + 2.02, b.pz + oz, 0);
+          const sconceGlow = new THREE.PointLight('#ffbd6e', 1.05, 7.5, 1.6);
+          sconceGlow.position.set(b.px + ox * 2, floorY + 2.02, b.pz + oz * 2);
+          scene.add(sconceGlow);
+        }
+      });
+    }
 
     // Torn curtains on both sides of each window
     for (const win of room.windows ?? []) {
@@ -200,8 +204,8 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
       }
     }
 
-    // Scattered papers and corner candle (skip over open stairwell floor holes; no blocking floor planks)
-    if (!room.floorHole) {
+    // Scattered papers and corner candle (skip over open stairwell floor holes and bespoke attic rooms)
+    if (!room.floorHole && !room.skipCeiling) {
       // Single flickering wax candle on a room corner
       const cx = x - width / 2 + 0.55;
       const cz = z - depth / 2 + 0.55;
@@ -217,22 +221,24 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
         place(papers, x + (rand() - 0.5) * (width - 1), floorY + 0.022 + i * 0.0005, z + (rand() - 0.5) * (depth - 1), -Math.PI / 2, rand() * 6.3, 0.21, 0.3, 1);
       }
     }
-    for (let i = 0; i < 24; i++) {
-      const sx = rand() < 0.5 ? -1 : 1, size = 0.03 + rand() * 0.05;
-      const onX = i % 2 === 0;
-      const px = onX ? x + (rand() - 0.5) * (width - 0.6) : x + sx * (width / 2 - 0.25 - rand() * 0.2);
-      const pz = onX ? z + sx * (depth / 2 - 0.25 - rand() * 0.2) : z + (rand() - 0.5) * (depth - 0.6);
-      place(rubble, px, floorY + size * 0.5, pz, rand() * 3, rand() * 3, size, size * 0.6, size);
-    }
+    if (!room.skipCeiling) {
+      for (let i = 0; i < 24; i++) {
+        const sx = rand() < 0.5 ? -1 : 1, size = 0.03 + rand() * 0.05;
+        const onX = i % 2 === 0;
+        const px = onX ? x + (rand() - 0.5) * (width - 0.6) : x + sx * (width / 2 - 0.25 - rand() * 0.2);
+        const pz = onX ? z + sx * (depth / 2 - 0.25 - rand() * 0.2) : z + (rand() - 0.5) * (depth - 0.6);
+        place(rubble, px, floorY + size * 0.5, pz, rand() * 3, rand() * 3, size, size * 0.6, size);
+      }
 
-    // Cobwebs spanning two upper corners, diagonally
-    for (const [sx, sz] of [[-1, -1], [1, 1]]) {
-      const web = new THREE.Mesh(plane, webMat);
-      web.position.set(x + sx * (width / 2 - 0.42), top - 0.55, z + sz * (depth / 2 - 0.42));
-      // Texture hub is top-left, so point local -X into the corner
-      web.rotation.y = Math.atan2(-sz, sx) + Math.PI;
-      web.scale.set(0.9, 0.9, 1);
-      scene.add(web);
+      // Cobwebs spanning two upper corners, diagonally
+      for (const [sx, sz] of [[-1, -1], [1, 1]]) {
+        const web = new THREE.Mesh(plane, webMat);
+        web.position.set(x + sx * (width / 2 - 0.42), top - 0.55, z + sz * (depth / 2 - 0.42));
+        // Texture hub is top-left, so point local -X into the corner
+        web.rotation.y = Math.atan2(-sz, sx) + Math.PI;
+        web.scale.set(0.9, 0.9, 1);
+        scene.add(web);
+      }
     }
   }
 

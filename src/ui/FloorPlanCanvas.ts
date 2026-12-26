@@ -18,11 +18,13 @@ export function renderFloorPlan(
   ctx.clearRect(0, 0, w, h);
 
   const isBasement = playerY < -1.5;
-  const isUpper = playerY > 2.2;
+  const isAttic = playerY > 5.8;
+  const isUpper = playerY > 2.2 && !isAttic;
   const visibleRooms = map.rooms.filter((r) => {
     const fy = r.floorY ?? 0;
     if (isBasement) return fy < -1.5;
-    if (isUpper) return fy > 2.2;
+    if (isAttic) return fy > 5.8;
+    if (isUpper) return fy > 2.2 && fy <= 5.8;
     return fy >= -1.5 && fy <= 2.2;
   });
   const roomList = visibleRooms.length > 0 ? visibleRooms : map.rooms;
@@ -62,9 +64,16 @@ export function renderFloorPlan(
     } else if (r.id.startsWith('generator_room')) {
       ctx.fillStyle = 'rgba(58, 48, 22, 0.88)';
       ctx.strokeStyle = '#e0b85a';
+    } else if (r.id === 'attic_secret_room') {
+      ctx.fillStyle = 'rgba(42, 32, 54, 0.88)';
+      ctx.strokeStyle = '#a78bfa';
     } else {
-      ctx.fillStyle = isBasement ? 'rgba(24, 34, 32, 0.88)' : 'rgba(28, 38, 48, 0.85)';
-      ctx.strokeStyle = isBasement ? '#7ba89c' : '#7ea3c4';
+      ctx.fillStyle = isBasement
+        ? 'rgba(24, 34, 32, 0.88)'
+        : isAttic
+        ? 'rgba(38, 30, 24, 0.9)'
+        : 'rgba(28, 38, 48, 0.85)';
+      ctx.strokeStyle = isBasement ? '#7ba89c' : isAttic ? '#c49a6c' : '#7ea3c4';
     }
     ctx.fillRect(rx, ry, rw, rh);
 
@@ -80,10 +89,14 @@ export function renderFloorPlan(
   }
 
   // Floor badge
-  ctx.fillStyle = isBasement ? '#e0b85a' : '#8cb4d8';
+  ctx.fillStyle = isBasement ? '#e0b85a' : isAttic ? '#c49a6c' : '#8cb4d8';
   ctx.font = 'bold 10px Inter, system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(isBasement ? 'B1 BASEMENT' : isUpper ? '2F / 3F UPPER' : '1F GROUND', 8, 15);
+  ctx.fillText(
+    isBasement ? 'B1 BASEMENT' : isAttic ? '3F ATTIC' : isUpper ? '2F UPPER' : '1F GROUND',
+    8,
+    15
+  );
 
   // Props (if detailed)
   if (detailed) {
@@ -91,7 +104,9 @@ export function renderFloorPlan(
     for (const p of map.props) {
       if (!p.collide) continue;
       if (isBasement && p.y >= -1.5) continue;
-      if (!isBasement && !isUpper && (p.y < -1.5 || p.y > 2.2)) continue;
+      if (isAttic && p.y <= 5.8) continue;
+      if (isUpper && (p.y <= 2.2 || p.y > 5.8)) continue;
+      if (!isBasement && !isUpper && !isAttic && (p.y < -1.5 || p.y > 2.2)) continue;
       const pw = (p.colliderSize?.[0] ?? 0.5) * 2 * scale;
       const pd = (p.colliderSize?.[1] ?? 0.5) * 2 * scale;
       ctx.fillRect(toX(p.x) - pw / 2, toY(p.z) - pd / 2, pw, pd);
@@ -102,8 +117,9 @@ export function renderFloorPlan(
   for (const d of map.doors) {
     const dfy = d.floorY ?? 0;
     if (isBasement && dfy >= -1.5) continue;
-    if (isUpper && dfy <= 2.2) continue;
-    if (!isBasement && !isUpper && (dfy < -1.5 || dfy > 2.2)) continue;
+    if (isAttic && dfy <= 5.8) continue;
+    if (isUpper && (dfy <= 2.2 || dfy > 5.8)) continue;
+    if (!isBasement && !isUpper && !isAttic && (dfy < -1.5 || dfy > 2.2)) continue;
     const dx = toX(d.x);
     const dy = toY(d.z);
     const isHoriz = Math.abs(Math.sin(d.rotY)) < 0.5;
@@ -124,8 +140,9 @@ export function renderFloorPlan(
   for (const item of map.items) {
     if (collectedItems.has(item.name)) continue;
     if (isBasement && item.y >= -1.5) continue;
-    if (isUpper && item.y <= 2.2) continue;
-    if (!isBasement && !isUpper && (item.y < -1.5 || item.y > 2.2)) continue;
+    if (isAttic && item.y <= 5.8) continue;
+    if (isUpper && (item.y <= 2.2 || item.y > 5.8)) continue;
+    if (!isBasement && !isUpper && !isAttic && (item.y < -1.5 || item.y > 2.2)) continue;
     ctx.fillStyle = '#ffd24d';
     ctx.beginPath();
     ctx.arc(toX(item.x), toY(item.z), detailed ? 5 : 3.5, 0, Math.PI * 2);

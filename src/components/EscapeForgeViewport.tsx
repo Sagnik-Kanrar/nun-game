@@ -338,6 +338,7 @@ export function EscapeForgeViewport({
         }
       }
       eng.built.secondFloorRuntime?.update(t, dt);
+      eng.built.atticRuntime?.update(t, dt, eng.camera.position);
 
       for (const pts of eng.built.dustSystems) {
         pts.rotation.y += dt * 0.03;
@@ -450,6 +451,9 @@ export function EscapeForgeViewport({
         },
         onPowerChange: (snap) => {
           setHousePower(snap);
+        },
+        onTeleportToFloor: (tx, tFloorY, tz, tYaw) => {
+          eng.controller.teleportToFloor(tx, tFloorY, tz, tYaw);
         },
         hasItem: (itemName) => eng.inventorySet.has(itemName),
       });

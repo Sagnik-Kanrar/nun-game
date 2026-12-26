@@ -33,6 +33,7 @@ export interface RoomDef {
   windows?: WindowDef[];
   floorHole?: { minX: number; maxX: number; minZ: number; maxZ: number };
   ceilHole?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  skipCeiling?: boolean;
 }
 
 export interface DoorDef {

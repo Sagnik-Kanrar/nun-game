@@ -230,6 +230,14 @@ export class FirstPersonController {
     this.applyRotation();
   }
 
+  teleportToFloor(x: number, floorY: number, z: number, yaw?: number): void {
+    this.currentFloorY = floorY;
+    this.camera.position.set(x, floorY + this.baseEyeHeight + this.crouchOffset, z);
+    if (yaw !== undefined) this.yaw = yaw;
+    this.velocity.set(0, 0, 0);
+    this.applyRotation();
+  }
+
   setColliders(colliders: AABB2D[]): void {
     this.colliders = colliders;
   }

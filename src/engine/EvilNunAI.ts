@@ -169,8 +169,8 @@ export class EvilNunAI {
     this.rightArm.add(ruler);
     this.group.add(this.rightArm);
 
-    // Build patrol waypoints from main rooms — never spawn inside the starting chapel, confession closet, or basement stairs!
-    const excludedIds = new Set(['basement_stair_room', 'basement_vestibule', 'church_confession']);
+    // Build patrol waypoints from main rooms — never spawn inside the starting chapel, confession closet, basement stairs, or locked attic corridor/secret room!
+    const excludedIds = new Set(['basement_stair_room', 'basement_vestibule', 'church_confession', 'attic_corridor', 'attic_secret_room']);
     const spawnRoomId = rooms[0]?.id;
     let patrolRooms = rooms.filter((r) => r.id !== spawnRoomId && !excludedIds.has(r.id));
     if (patrolRooms.length === 0) patrolRooms = rooms.length > 2 ? rooms.slice(1) : rooms;

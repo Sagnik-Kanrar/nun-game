@@ -25,7 +25,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     'Explore the Church, Mansion, and Basement to recover the Sanctum Master Key and escape through the Attic Hatch or Basement Escape Passage.',
   exterior: {
     groundTex: 'exterior_ground_mud',
-    rain: true,
+    rain: false,
     size: 80,
   },
   rooms: [
@@ -289,24 +289,50 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
 
     // =====================================================
-    // 3. ATTIC WING (3F - Secret Escape Route)
+    // 3. HAUNTED ATTIC WING (3F - Pitched Roof, Secret Passage & Escape Route)
     // =====================================================
     {
       id: 'attic',
-      name: 'Haunted Attic (Escape Route)',
+      name: 'Haunted Attic Loft',
       x: 0,
       z: -8,
       width: 10,
       depth: 8,
-      height: 3.4,
+      height: 2.45,
       floorY: 7.2,
-      floorTex: 'mansion_wood_parquet',
-      wallTex: 'brick_aged',
-      ceilingTex: 'mansion_plaster_ceiling',
+      floorTex: 'attic_aged_planks',
+      wallTex: 'attic_wood_wall',
+      ceilingTex: 'attic_roof_timber',
       floorHole: { minX: 2.9, maxX: 4.9, minZ: -11.8, maxZ: -7.5 },
-      windows: [
-        { wall: 'north', offset: 0, width: 1.6, height: 1.6, sillHeight: 0.9, moonlit: true },
-      ],
+      skipCeiling: true,
+    },
+    {
+      id: 'attic_corridor',
+      name: 'Attic Narrow Timber Corridor',
+      x: -8.5,
+      z: -8,
+      width: 7,
+      depth: 3.4,
+      height: 2.4,
+      floorY: 7.2,
+      floorTex: 'attic_aged_planks',
+      wallTex: 'attic_wood_wall',
+      ceilingTex: 'attic_roof_timber',
+      skipCeiling: true,
+    },
+    {
+      id: 'attic_secret_room',
+      name: 'Secret Attic Chamber (Hidden Passage)',
+      x: -14.5,
+      z: -8,
+      width: 5,
+      depth: 6,
+      height: 2.4,
+      floorY: 7.2,
+      floorTex: 'attic_aged_planks',
+      wallTex: 'attic_wood_wall',
+      ceilingTex: 'attic_roof_timber',
+      skipCeiling: true,
     },
 
     // =====================================================
@@ -604,6 +630,26 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       isExit: true,
     },
     {
+      id: 'door_attic_corridor',
+      x: -5,
+      z: -8,
+      floorY: 7.2,
+      rotY: Math.PI / 2,
+      model: 'door_mansion_ornate',
+      label: 'Locked Attic Corridor Door',
+      locked: true,
+      requiredItem: 'Attic Corridor Key',
+    },
+    {
+      id: 'door_attic_secret',
+      x: -12,
+      z: -8,
+      floorY: 7.2,
+      rotY: Math.PI / 2,
+      model: 'door_mansion_ornate',
+      label: 'Hidden Attic Passage Door',
+    },
+    {
       id: 'door_stairs_2f_landing',
       x: -3.62,
       z: 1.0,
@@ -714,13 +760,11 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     { model: 'wheelchair', x: 8.2, y: 0, z: 6.5, rotY: 0.4, collide: true },
     { model: 'medical_cabinet', x: 11.2, y: 0, z: 2.0, rotY: -Math.PI / 2, collide: true, inspectText: 'Hospital supply locker. Press [H] to hide.' },
     { model: 'hospital_bed', x: 10.2, y: 0, z: -1.5, rotY: -Math.PI / 2, collide: true, colliderSize: [1.1, 0.7] },
-    // 2F Mansion Wing & Attic
+    // 2F Mansion Wing (Attic bespoke props & chests are built by AtticBuilder.ts)
     { model: 'grandfather_clock', x: -3.62, y: 3.6, z: -6.2, rotY: 0, collide: true, colliderSize: [0.35, 0.3], inspectText: 'An antique grandfather clock frozen at 3:17 AM beneath the moonlit landing window.' },
     { model: 'four_poster_bed', x: 10.6, y: 3.6, z: -3, collide: true, colliderSize: [1.0, 1.2] },
     { model: 'cabinet_antique', x: 12.1, y: 3.6, z: -0.2, rotY: -Math.PI / 2, collide: true, inspectText: "Nun's oak wardrobe. Press [H] to hide inside." },
     { model: 'armchair_victorian', x: -11.4, y: 3.6, z: -1.4, rotY: Math.PI / 3, collide: true },
-    { model: 'crate_wooden_debris', x: -3.2, y: 7.2, z: -9.5, collide: true },
-    { model: 'cabinet_antique', x: 1.8, y: 7.2, z: -5.4, rotY: Math.PI, collide: true, inspectText: 'Attic wardrobe. Press [H] to hide.' },
     // Basement Entrance & Storage Props
     { model: 'crate_wooden_debris', x: 2.2, y: -3.4, z: 18.0, collide: true },
     { model: 'barrel_hazard', x: -6.2, y: -3.4, z: 1.4, collide: true },
