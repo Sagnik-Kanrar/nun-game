@@ -337,6 +337,7 @@ export function EscapeForgeViewport({
           }
         }
       }
+      eng.built.secondFloorRuntime?.update(t, dt);
 
       for (const pts of eng.built.dustSystems) {
         pts.rotation.y += dt * 0.03;

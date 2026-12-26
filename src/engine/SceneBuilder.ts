@@ -17,6 +17,7 @@ import {
   type PowerCircuitId,
   type PowerLightEntry,
 } from './BasementBuilder';
+import { buildHauntedSecondFloor, type SecondFloorRuntime } from './SecondFloorBuilder';
 import type { AABB2D, InteractableTarget } from './FirstPersonController';
 import type { SpatialAudio } from './SpatialAudio';
 
@@ -60,6 +61,7 @@ export interface BuiltScene {
   dustSystems: THREE.Points[];
   sparkSystems: Array<{ points: THREE.Points; timer: number }>;
   basementRuntime: BasementRuntime | null;
+  secondFloorRuntime: SecondFloorRuntime | null;
   setWireframe: (enabled: boolean) => void;
   setShowColliders: (enabled: boolean) => void;
   dispose: () => void;
@@ -566,6 +568,11 @@ export async function buildEscapeScene(
     onPowerChange: callbacks.onPowerChange,
   });
 
+  // 5d. Build bespoke haunted 2nd floor rooms, wall-hugging stair runners & attic stairs
+  const secondFloorRuntime = buildHauntedSecondFloor(scene, map, colliders, interactables, powerLights, {
+    onInspect: callbacks.onInspect,
+  });
+
   // 6. Environmental Storytelling Details
   for (const st of map.storytelling) {
     buildStorytelling(st, scene, dustSystems, sparkSystems);
@@ -638,6 +645,7 @@ export async function buildEscapeScene(
     dustSystems,
     sparkSystems,
     basementRuntime,
+    secondFloorRuntime,
     setWireframe: (enabled: boolean) => {
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh && obj.parent !== colliderDebugGroup) {
