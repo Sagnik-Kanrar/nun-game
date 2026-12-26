@@ -280,11 +280,15 @@ export class FirstPersonController {
   }
 
   private sampleFloorY(x: number, z: number): number {
-    let bestY = this.currentFloorY;
-    let bestDiff = Infinity;
+    let bestRampY: number | null = null;
+    let bestRampDiff = Infinity;
+    let bestFlatY: number | null = null;
+    let bestFlatDiff = Infinity;
+
     for (const s of this.walkables) {
       if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ) {
         let y = s.yStart;
+        const isRamp = s.axis === 'x' || s.axis === 'z';
         if (s.axis === 'z') {
           const t = THREE.MathUtils.clamp((z - s.minZ) / Math.max(0.01, s.maxZ - s.minZ), 0, 1);
           const frac = s.dir === -1 ? 1 - t : t;
@@ -294,19 +298,27 @@ export class FirstPersonController {
           const frac = s.dir === -1 ? 1 - t : t;
           y = THREE.MathUtils.lerp(s.yStart, s.yEnd, frac);
         }
-        // Only snap to surfaces within reachable step/slope range
         const diff = Math.abs(y - this.currentFloorY);
-        if (diff <= 1.25 && diff < bestDiff) {
-          bestDiff = diff;
-          bestY = y;
+        if (diff <= 1.25) {
+          if (isRamp) {
+            if (diff < bestRampDiff) {
+              bestRampDiff = diff;
+              bestRampY = y;
+            }
+          } else if (diff < bestFlatDiff) {
+            bestFlatDiff = diff;
+            bestFlatY = y;
+          }
         }
       }
     }
-    // Fall back to ground floor (y=0) if we walked off a low edge or stair bottom
-    if (bestDiff === Infinity) {
-      if (this.currentFloorY <= 1.25) return 0;
-    }
-    return bestY;
+
+    // Prefer sloped stair ramps over overlapping flat basement/upper slabs so climbing never sticks
+    if (bestRampY !== null) return bestRampY;
+    if (bestFlatY !== null) return bestFlatY;
+    // Fall back to ground floor (y=0) only when near ground level
+    if (this.currentFloorY >= -0.5 && this.currentFloorY <= 1.25) return 0;
+    return this.currentFloorY;
   }
 
   update(dt: number): { speed: number; sprinting: boolean; noiseLevel: number } {

@@ -84,7 +84,6 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
   const papers: THREE.Matrix4[] = [];
   const rubble: THREE.Matrix4[] = [];
   const links: THREE.Matrix4[] = [];
-  const planks: THREE.Matrix4[] = [];
   const candleWaxMat = new THREE.MeshStandardMaterial({ color: '#d9ceb8', roughness: 0.7 });
   const candleFlameMat = new THREE.MeshBasicMaterial({ color: '#ffae42' });
   const candleGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.14, 8);
@@ -201,33 +200,22 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
       }
     }
 
-    // Scattered papers, fallen wooden planks (Image 4), and rubble hugging the walls
-    for (let i = 0; i < 4; i++) {
-      place(
-        planks,
-        x + (rand() - 0.5) * (width - 2.2),
-        floorY + 0.018 + i * 0.004,
-        z + (rand() - 0.5) * (depth - 2.2),
-        0,
-        rand() * Math.PI,
-        1.4 + rand() * 0.8,
-        0.032,
-        0.18
-      );
-    }
-    // Single flickering wax candle on a room corner (Image 3)
-    const cx = x - width / 2 + 0.55;
-    const cz = z - depth / 2 + 0.55;
-    const candle = new THREE.Mesh(candleGeo, candleWaxMat);
-    candle.position.set(cx, floorY + 0.07, cz);
-    const flame = new THREE.Mesh(flameGeo, candleFlameMat);
-    flame.position.set(cx, floorY + 0.16, cz);
-    const candleLight = new THREE.PointLight('#ffbe6a', 0.95, 6.2, 1.6);
-    candleLight.position.set(cx, floorY + 0.24, cz);
-    scene.add(candle, flame, candleLight);
+    // Scattered papers and corner candle (skip over open stairwell floor holes; no blocking floor planks)
+    if (!room.floorHole) {
+      // Single flickering wax candle on a room corner
+      const cx = x - width / 2 + 0.55;
+      const cz = z - depth / 2 + 0.55;
+      const candle = new THREE.Mesh(candleGeo, candleWaxMat);
+      candle.position.set(cx, floorY + 0.07, cz);
+      const flame = new THREE.Mesh(flameGeo, candleFlameMat);
+      flame.position.set(cx, floorY + 0.16, cz);
+      const candleLight = new THREE.PointLight('#ffbe6a', 0.95, 6.2, 1.6);
+      candleLight.position.set(cx, floorY + 0.24, cz);
+      scene.add(candle, flame, candleLight);
 
-    for (let i = 0; i < 10; i++) {
-      place(papers, x + (rand() - 0.5) * (width - 1), floorY + 0.022 + i * 0.0005, z + (rand() - 0.5) * (depth - 1), -Math.PI / 2, rand() * 6.3, 0.21, 0.3, 1);
+      for (let i = 0; i < 10; i++) {
+        place(papers, x + (rand() - 0.5) * (width - 1), floorY + 0.022 + i * 0.0005, z + (rand() - 0.5) * (depth - 1), -Math.PI / 2, rand() * 6.3, 0.21, 0.3, 1);
+      }
     }
     for (let i = 0; i < 24; i++) {
       const sx = rand() < 0.5 ? -1 : 1, size = 0.03 + rand() * 0.05;
@@ -257,7 +245,6 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
     scene.add(mesh);
   };
   instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#241710', roughness: 0.85 }), beams);
-  instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#3b281a', roughness: 0.88 }), planks);
   instanced(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#a89c82', roughness: 1 }), papers);
   instanced(new THREE.DodecahedronGeometry(1), new THREE.MeshStandardMaterial({ color: '#4b443d', roughness: 1 }), rubble);
   instanced(new THREE.TorusGeometry(0.045, 0.012, 6, 10), ironMat, links);

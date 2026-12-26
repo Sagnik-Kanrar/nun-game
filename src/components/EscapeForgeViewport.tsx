@@ -20,6 +20,7 @@ import { EvilNunAI, type NunState } from '../engine/EvilNunAI';
 import { FirstPersonController } from '../engine/FirstPersonController';
 import { PostProcessingPipeline, type QualityTier } from '../engine/PostProcessing';
 import { buildEscapeScene, type BuiltScene } from '../engine/SceneBuilder';
+import type { HousePowerSnapshot } from '../engine/BasementBuilder';
 import { SpatialAudio } from '../engine/SpatialAudio';
 import { ALL_MAPS } from '../maps';
 import type { AssetManifest, EscapeMapDef, ThemeId } from '../types/map';
@@ -72,6 +73,7 @@ export function EscapeForgeViewport({
   const [nunState, setNunState] = useState<NunState>('patrol');
   const [caught, setCaught] = useState(false);
   const [fpsText, setFpsText] = useState('FPS: --');
+  const [housePower, setHousePower] = useState<HousePowerSnapshot | null>(null);
 
   // Modals
   const [showMaps, setShowMaps] = useState(false);
@@ -260,7 +262,8 @@ export function EscapeForgeViewport({
             eng.camera.position.z,
             yaw,
             eng.inventorySet,
-            false
+            false,
+            eng.camera.position.y - 1.68
           );
         }
         if (showFloorPlanRef.current && largeFpRef.current) {
@@ -271,7 +274,8 @@ export function EscapeForgeViewport({
             eng.camera.position.z,
             yaw,
             eng.inventorySet,
-            true
+            true,
+            eng.camera.position.y - 1.68
           );
         }
       }
@@ -319,14 +323,18 @@ export function EscapeForgeViewport({
         d.pivot.rotation.y = d.currentAngle;
       }
 
-      for (const al of eng.built.animatedLights) {
-        if (al.flicker === 'subtle') {
-          al.light.intensity = al.baseIntensity * (0.94 + Math.sin(t * 7 + al.phase) * 0.06);
-        } else if (al.flicker === 'broken') {
-          const s = Math.sin(t * 23 + al.phase) * Math.sin(t * 7.3 + al.phase);
-          al.light.intensity = s > 0.35 ? al.baseIntensity * 0.15 : al.baseIntensity;
-        } else if (al.flicker === 'emergency_pulse') {
-          al.light.intensity = al.baseIntensity * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.2 + al.phase)));
+      if (eng.built.basementRuntime) {
+        eng.built.basementRuntime.update(t, dt);
+      } else {
+        for (const al of eng.built.animatedLights) {
+          if (al.flicker === 'subtle') {
+            al.light.intensity = al.baseIntensity * (0.94 + Math.sin(t * 7 + al.phase) * 0.06);
+          } else if (al.flicker === 'broken') {
+            const s = Math.sin(t * 23 + al.phase) * Math.sin(t * 7.3 + al.phase);
+            al.light.intensity = s > 0.35 ? al.baseIntensity * 0.15 : al.baseIntensity;
+          } else if (al.flicker === 'emergency_pulse') {
+            al.light.intensity = al.baseIntensity * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.2 + al.phase)));
+          }
         }
       }
 
@@ -418,8 +426,8 @@ export function EscapeForgeViewport({
           setToast({ title: 'BATTERY RESTORED', subtitle: `+${amount}% Flashlight Charge` });
           window.setTimeout(() => setToast(null), 3000);
         },
-        onNoiseEvent: (nx, nz, radius) => {
-          eng.nunAI?.hearNoise(nx, nz, radius, eng.camera.position.y - 1.68);
+        onNoiseEvent: (nx, nz, radius, floorY) => {
+          eng.nunAI?.hearNoise(nx, nz, radius, floorY ?? eng.camera.position.y - 1.68);
         },
         onInspect: (title, body) => {
           if (document.pointerLockElement) document.exitPointerLock();
@@ -438,6 +446,9 @@ export function EscapeForgeViewport({
         onStatusToast: (msg) => {
           setToast({ title: 'NOTICE', subtitle: msg });
           window.setTimeout(() => setToast(null), 3500);
+        },
+        onPowerChange: (snap) => {
+          setHousePower(snap);
         },
         hasItem: (itemName) => eng.inventorySet.has(itemName),
       });
@@ -484,6 +495,7 @@ export function EscapeForgeViewport({
       eng.controller.setInteractables(built.interactables);
       eng.controller.setHidingSpots(built.hidingSpots);
       eng.audio.startAmbience(currentMap.theme);
+      setHousePower(built.basementRuntime ? built.basementRuntime.getPowerSnapshot() : null);
       setLoading(false);
     };
 
@@ -608,7 +620,22 @@ export function EscapeForgeViewport({
             <span className="text-[11px] font-mono text-[#98a2b3]">{inventory.length > 0 ? '02 / 02' : '01 / 02'}</span>
           </div>
           <p className="text-xs font-semibold leading-snug">{objectiveText}</p>
-          <div className="mt-1 text-[11px] text-[#98a2b3]">{currentMap.name}</div>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-[#98a2b3]">
+            <span>{currentMap.name}</span>
+            {housePower && (
+              <span
+                className={`font-mono font-bold ${
+                  housePower.powerPercent === 0
+                    ? 'text-[#f87171]'
+                    : housePower.powerPercent < 90
+                    ? 'text-[#facc15]'
+                    : 'text-[#4ade80]'
+                }`}
+              >
+                {housePower.powerPercent === 0 ? 'BLACKOUT' : `PWR ${housePower.powerPercent}%`}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

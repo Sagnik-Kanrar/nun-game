@@ -31,6 +31,8 @@ export interface RoomDef {
   ceilingTex: string;
   wainscotTex?: string;
   windows?: WindowDef[];
+  floorHole?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  ceilHole?: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
 export interface DoorDef {

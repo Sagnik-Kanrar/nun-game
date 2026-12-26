@@ -811,6 +811,230 @@ function buildBunkerConcrete(maxAnisotropy: number): GeneratedTextureBundle {
 }
 
 /**
+ * 7. Damp Basement Ochre-Stained Concrete (inspired by user basement reference images)
+ * Grimy raw cellar concrete with yellowish ochre lower plaster stain & wet floorline darkening.
+ */
+function buildBasementOchreConcrete(maxAnisotropy: number): GeneratedTextureBundle {
+  const [albedoC, ag] = makeCanvas();
+  const [heightC, hg] = makeCanvas();
+  const [roughC, rg] = makeCanvas();
+  const [aoC, aog] = makeCanvas();
+
+  const n1 = makeTileableNoise(6, 1501);
+  const n2 = makeTileableNoise(16, 1502);
+  const n3 = makeTileableNoise(38, 1503);
+
+  const aImg = ag.createImageData(SIZE, SIZE);
+  const hImg = hg.createImageData(SIZE, SIZE);
+  const rImg = rg.createImageData(SIZE, SIZE);
+  const aoImg = aog.createImageData(SIZE, SIZE);
+
+  for (let y = 0; y < SIZE; y++) {
+    const v = y / SIZE;
+    for (let x = 0; x < SIZE; x++) {
+      const u = x / SIZE;
+      const noise = fbmTile(u, v, [n1, n2, n3]);
+      const blotch = n1(u, v * 0.7);
+      const damp = Math.pow(v, 1.8) * 0.34;
+      const seam = Math.min(Math.abs(v - 0.48 + (blotch - 0.5) * 0.08), 1) < 0.014 ? 1 : 0;
+      const isOchreBand = v > 0.48 + (blotch - 0.5) * 0.08;
+
+      let r: number, g: number, b: number;
+      if (isOchreBand) {
+        const shade = (0.72 + noise * 0.45) * (1 - damp * 0.7);
+        r = 142 * shade;
+        g = 112 * shade;
+        b = 58 * shade;
+      } else {
+        const shade = (0.68 + noise * 0.42) * (seam ? 0.65 : 1.0);
+        r = 88 * shade;
+        g = 86 * shade;
+        b = 76 * shade;
+      }
+
+      const i = (y * SIZE + x) * 4;
+      aImg.data[i] = Math.round(THREE.MathUtils.clamp(r, 18, 178));
+      aImg.data[i + 1] = Math.round(THREE.MathUtils.clamp(g, 16, 154));
+      aImg.data[i + 2] = Math.round(THREE.MathUtils.clamp(b, 12, 108));
+      aImg.data[i + 3] = 255;
+
+      hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(128 + (noise - 0.5) * 85 - seam * 55 + (isOchreBand ? 18 : 0), 0, 255)
+      );
+      hImg.data[i + 3] = 255;
+
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(215 - damp * 115 + (noise - 0.5) * 35, 95, 250)
+      );
+      rImg.data[i + 3] = 255;
+
+      aoImg.data[i] = aoImg.data[i + 1] = aoImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(235 - seam * 85 - (1 - noise) * 46, 72, 255)
+      );
+      aoImg.data[i + 3] = 255;
+    }
+  }
+  ag.putImageData(aImg, 0, 0);
+  hg.putImageData(hImg, 0, 0);
+  rg.putImageData(rImg, 0, 0);
+  aog.putImageData(aoImg, 0, 0);
+
+  return {
+    albedo: configureTexture(albedoC, true, maxAnisotropy),
+    normal: heightToNormalTexture(heightC, 2.9, maxAnisotropy),
+    roughness: configureTexture(roughC, false, maxAnisotropy),
+    ao: configureTexture(aoC, false, maxAnisotropy),
+  };
+}
+
+/**
+ * 8. Damp Moldy Green Cellar Concrete (inspired by collage basement cells & corridor)
+ */
+function buildBasementGreenConcrete(maxAnisotropy: number): GeneratedTextureBundle {
+  const [albedoC, ag] = makeCanvas();
+  const [heightC, hg] = makeCanvas();
+  const [roughC, rg] = makeCanvas();
+  const [aoC, aog] = makeCanvas();
+
+  const n1 = makeTileableNoise(6, 1601);
+  const n2 = makeTileableNoise(16, 1602);
+  const n3 = makeTileableNoise(36, 1603);
+
+  const aImg = ag.createImageData(SIZE, SIZE);
+  const hImg = hg.createImageData(SIZE, SIZE);
+  const rImg = rg.createImageData(SIZE, SIZE);
+  const aoImg = aog.createImageData(SIZE, SIZE);
+
+  for (let y = 0; y < SIZE; y++) {
+    const v = y / SIZE;
+    for (let x = 0; x < SIZE; x++) {
+      const u = x / SIZE;
+      const noise = fbmTile(u, v, [n1, n2, n3]);
+      const moss = THREE.MathUtils.clamp((n1(u, v) - 0.38) * 2.1, 0, 1);
+      const damp = Math.pow(v, 1.9) * 0.30;
+      const band = v > 0.54 ? 1 : 0;
+
+      const base = (0.72 + noise * 0.44) * (1 - damp * 0.72);
+      const r = (band ? 54 : 84) * (1 - moss * 0.25) * base;
+      const g = (band ? 76 : 94) * (1 + moss * 0.08) * base;
+      const b = (band ? 60 : 78) * (1 - moss * 0.22) * base;
+
+      const i = (y * SIZE + x) * 4;
+      aImg.data[i] = Math.round(THREE.MathUtils.clamp(r, 18, 152));
+      aImg.data[i + 1] = Math.round(THREE.MathUtils.clamp(g, 24, 166));
+      aImg.data[i + 2] = Math.round(THREE.MathUtils.clamp(b, 18, 144));
+      aImg.data[i + 3] = 255;
+
+      hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(128 + (noise - 0.5) * 90, 0, 255)
+      );
+      hImg.data[i + 3] = 255;
+
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(210 - damp * 110 - moss * 30, 88, 248)
+      );
+      rImg.data[i + 3] = 255;
+
+      aoImg.data[i] = aoImg.data[i + 1] = aoImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(235 - (1 - noise) * 52, 74, 255)
+      );
+      aoImg.data[i + 3] = 255;
+    }
+  }
+  ag.putImageData(aImg, 0, 0);
+  hg.putImageData(hImg, 0, 0);
+  rg.putImageData(rImg, 0, 0);
+  aog.putImageData(aoImg, 0, 0);
+
+  return {
+    albedo: configureTexture(albedoC, true, maxAnisotropy),
+    normal: heightToNormalTexture(heightC, 2.8, maxAnisotropy),
+    roughness: configureTexture(roughC, false, maxAnisotropy),
+    ao: configureTexture(aoC, false, maxAnisotropy),
+  };
+}
+
+/**
+ * 9. Wet Cobblestone / Flagstone Basement Floor with Glossy Damp Patches
+ */
+function buildBasementWetStoneFloor(maxAnisotropy: number): GeneratedTextureBundle {
+  const [albedoC, ag] = makeCanvas();
+  const [heightC, hg] = makeCanvas();
+  const [roughC, rg] = makeCanvas();
+  const [aoC, aog] = makeCanvas();
+
+  const n1 = makeTileableNoise(6, 1701);
+  const n2 = makeTileableNoise(18, 1702);
+  const rng = makeRng(1703);
+
+  ag.fillStyle = '#1e1f1c';
+  ag.fillRect(0, 0, SIZE, SIZE);
+  hg.fillStyle = '#252525';
+  hg.fillRect(0, 0, SIZE, SIZE);
+  rg.fillStyle = '#606060';
+  rg.fillRect(0, 0, SIZE, SIZE);
+  aog.fillStyle = '#585858';
+  aog.fillRect(0, 0, SIZE, SIZE);
+
+  const rows = 5;
+  const cols = 5;
+  const sw = SIZE / cols;
+  const sh = SIZE / rows;
+  for (let row = 0; row < rows; row++) {
+    const off = row % 2 === 0 ? 0 : sw * 0.45;
+    for (let col = -1; col <= cols; col++) {
+      const sx = col * sw + off + 3;
+      const sy = row * sh + 3;
+      const w = sw - 6;
+      const h = sh - 6;
+      const v = (rng() - 0.5) * 20;
+      ag.fillStyle = `rgb(${Math.round(70 + v)}, ${Math.round(69 + v)}, ${Math.round(64 + v)})`;
+      ag.fillRect(sx, sy, w, h);
+
+      const hv = 150 + Math.round((rng() - 0.5) * 42);
+      hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hg.fillRect(sx + 2, sy + 2, w - 4, h - 4);
+
+      const rv = 148 + Math.round((rng() - 0.5) * 40);
+      rg.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rg.fillRect(sx, sy, w, h);
+
+      aog.fillStyle = '#e0e0e0';
+      aog.fillRect(sx + 4, sy + 4, w - 8, h - 8);
+    }
+  }
+
+  // Glossy wet puddle sheen patches across stone slabs
+  const aImg = ag.getImageData(0, 0, SIZE, SIZE);
+  const rImg = rg.getImageData(0, 0, SIZE, SIZE);
+  for (let y = 0; y < SIZE; y++) {
+    const v = y / SIZE;
+    for (let x = 0; x < SIZE; x++) {
+      const u = x / SIZE;
+      const noise = fbmTile(u, v, [n1, n2]);
+      const puddle = THREE.MathUtils.clamp((n1(u, v) - 0.56) * 3.8, 0, 1);
+      const i = (y * SIZE + x) * 4;
+      const shade = (0.78 + noise * 0.36) * (1 - puddle * 0.32);
+      aImg.data[i] = Math.round(THREE.MathUtils.clamp(aImg.data[i] * shade, 14, 140));
+      aImg.data[i + 1] = Math.round(THREE.MathUtils.clamp(aImg.data[i + 1] * shade, 14, 140));
+      aImg.data[i + 2] = Math.round(THREE.MathUtils.clamp(aImg.data[i + 2] * shade, 12, 134));
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = Math.round(
+        THREE.MathUtils.clamp(rImg.data[i] * (1 - puddle * 0.78), 22, 240)
+      );
+    }
+  }
+  ag.putImageData(aImg, 0, 0);
+  rg.putImageData(rImg, 0, 0);
+
+  return {
+    albedo: configureTexture(albedoC, true, maxAnisotropy),
+    normal: heightToNormalTexture(heightC, 3.1, maxAnisotropy),
+    roughness: configureTexture(roughC, false, maxAnisotropy),
+    ao: configureTexture(aoC, false, maxAnisotropy),
+  };
+}
+
+/**
  * Factory returning procedural haunted PBR wall texture sets that replace
  * the flat/red-patched PNGs while keeping zero external dependencies.
  */
@@ -832,6 +1056,12 @@ export function buildHauntedWallTextureSet(name: string, maxAnisotropy: number):
       return buildHospitalTiles('wainscot', maxAnisotropy);
     case 'bunker_concrete_reinforced':
       return buildBunkerConcrete(maxAnisotropy);
+    case 'basement_ochre_concrete':
+      return buildBasementOchreConcrete(maxAnisotropy);
+    case 'basement_green_concrete':
+      return buildBasementGreenConcrete(maxAnisotropy);
+    case 'basement_wet_stone_floor':
+      return buildBasementWetStoneFloor(maxAnisotropy);
     default:
       return null;
   }

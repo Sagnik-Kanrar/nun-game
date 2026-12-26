@@ -4,6 +4,8 @@ export class SpatialAudio {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private ambientNodes: AudioNode[] = [];
+  private genHumOsc: OscillatorNode | null = null;
+  private genHumGain: GainNode | null = null;
   private muted = false;
   private stepTimer = 0;
 
@@ -84,6 +86,60 @@ export class SpatialAudio {
       node.disconnect();
     }
     this.ambientNodes = [];
+    if (this.genHumOsc) {
+      try {
+        this.genHumOsc.stop();
+      } catch {
+        // ignore
+      }
+      this.genHumOsc.disconnect();
+      this.genHumOsc = null;
+    }
+    if (this.genHumGain) {
+      this.genHumGain.disconnect();
+      this.genHumGain = null;
+    }
+  }
+
+  setGeneratorState(running: boolean, loadFactor = 1.0): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    if (!this.genHumOsc || !this.genHumGain) {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 54;
+      filter.type = 'lowpass';
+      filter.frequency.value = 115;
+      gain.gain.value = 0;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start();
+      this.genHumOsc = osc;
+      this.genHumGain = gain;
+    }
+    const targetGain = running ? 0.045 * loadFactor : 0;
+    this.genHumOsc.frequency.setTargetAtTime(running ? 48 + loadFactor * 10 : 32, ctx.currentTime, 0.25);
+    this.genHumGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.3);
+  }
+
+  playBreakerSwitch(on: boolean): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(on ? 190 : 120, now);
+    osc.frequency.exponentialRampToValueAtTime(on ? 72 : 42, now + 0.14);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
   }
 
   updateFootsteps(dt: number, speed: number, sprinting: boolean, theme: ThemeId): void {

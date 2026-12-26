@@ -7,7 +7,8 @@ export function renderFloorPlan(
   playerZ: number,
   playerYaw: number,
   collectedItems: Set<string>,
-  detailed = false
+  detailed = false,
+  playerY = 0
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -16,9 +17,19 @@ export function renderFloorPlan(
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  // Compute bounding box of all rooms
+  const isBasement = playerY < -1.5;
+  const isUpper = playerY > 2.2;
+  const visibleRooms = map.rooms.filter((r) => {
+    const fy = r.floorY ?? 0;
+    if (isBasement) return fy < -1.5;
+    if (isUpper) return fy > 2.2;
+    return fy >= -1.5 && fy <= 2.2;
+  });
+  const roomList = visibleRooms.length > 0 ? visibleRooms : map.rooms;
+
+  // Compute bounding box of visible floor rooms
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const r of map.rooms) {
+  for (const r of roomList) {
     minX = Math.min(minX, r.x - r.width / 2);
     maxX = Math.max(maxX, r.x + r.width / 2);
     minZ = Math.min(minZ, r.z - r.depth / 2);
@@ -39,40 +50,60 @@ export function renderFloorPlan(
   ctx.fillRect(0, 0, w, h);
 
   // Rooms
-  for (const r of map.rooms) {
+  for (const r of roomList) {
     const rx = toX(r.x - r.width / 2);
     const ry = toY(r.z - r.depth / 2);
     const rw = r.width * scale;
     const rh = r.depth * scale;
 
-    ctx.fillStyle = 'rgba(28, 38, 48, 0.85)';
+    if (r.id === 'cursed_ritual_room') {
+      ctx.fillStyle = 'rgba(72, 20, 24, 0.88)';
+      ctx.strokeStyle = '#d96b64';
+    } else if (r.id.startsWith('generator_room')) {
+      ctx.fillStyle = 'rgba(58, 48, 22, 0.88)';
+      ctx.strokeStyle = '#e0b85a';
+    } else {
+      ctx.fillStyle = isBasement ? 'rgba(24, 34, 32, 0.88)' : 'rgba(28, 38, 48, 0.85)';
+      ctx.strokeStyle = isBasement ? '#7ba89c' : '#7ea3c4';
+    }
     ctx.fillRect(rx, ry, rw, rh);
 
-    ctx.strokeStyle = '#7ea3c4';
     ctx.lineWidth = detailed ? 2.5 : 1.8;
     ctx.strokeRect(rx, ry, rw, rh);
 
     if (detailed) {
-      ctx.fillStyle = 'rgba(195, 218, 238, 0.72)';
-      ctx.font = '600 11px Inter, system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(215, 226, 238, 0.82)';
+      ctx.font = '600 10px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(r.name, toX(r.x), toY(r.z) + 4);
     }
   }
+
+  // Floor badge
+  ctx.fillStyle = isBasement ? '#e0b85a' : '#8cb4d8';
+  ctx.font = 'bold 10px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(isBasement ? 'B1 BASEMENT' : isUpper ? '2F / 3F UPPER' : '1F GROUND', 8, 15);
 
   // Props (if detailed)
   if (detailed) {
     ctx.fillStyle = 'rgba(140, 160, 180, 0.35)';
     for (const p of map.props) {
       if (!p.collide) continue;
+      if (isBasement && p.y >= -1.5) continue;
+      if (!isBasement && !isUpper && (p.y < -1.5 || p.y > 2.2)) continue;
       const pw = (p.colliderSize?.[0] ?? 0.5) * 2 * scale;
       const pd = (p.colliderSize?.[1] ?? 0.5) * 2 * scale;
       ctx.fillRect(toX(p.x) - pw / 2, toY(p.z) - pd / 2, pw, pd);
     }
   }
 
-  // Doors
+  // Doors on active floor
   for (const d of map.doors) {
+    const dfy = d.floorY ?? 0;
+    if (isBasement && dfy >= -1.5) continue;
+    if (isUpper && dfy <= 2.2) continue;
+    if (!isBasement && !isUpper && (dfy < -1.5 || dfy > 2.2)) continue;
     const dx = toX(d.x);
     const dy = toY(d.z);
     const isHoriz = Math.abs(Math.sin(d.rotY)) < 0.5;
@@ -89,9 +120,12 @@ export function renderFloorPlan(
     ctx.stroke();
   }
 
-  // Objective Items
+  // Objective Items on active floor
   for (const item of map.items) {
     if (collectedItems.has(item.name)) continue;
+    if (isBasement && item.y >= -1.5) continue;
+    if (isUpper && item.y <= 2.2) continue;
+    if (!isBasement && !isUpper && (item.y < -1.5 || item.y > 2.2)) continue;
     ctx.fillStyle = '#ffd24d';
     ctx.beginPath();
     ctx.arc(toX(item.x), toY(item.z), detailed ? 5 : 3.5, 0, Math.PI * 2);

@@ -10,6 +10,13 @@ import type {
 } from '../types/map';
 import { AssetManager } from './AssetManager';
 import { addGothicDetails, brokenGlassTexture } from './GothicDetails';
+import {
+  buildHauntedBasementWing,
+  type BasementRuntime,
+  type HousePowerSnapshot,
+  type PowerCircuitId,
+  type PowerLightEntry,
+} from './BasementBuilder';
 import type { AABB2D, InteractableTarget } from './FirstPersonController';
 import type { SpatialAudio } from './SpatialAudio';
 
@@ -52,6 +59,7 @@ export interface BuiltScene {
   rainSystem: { points: THREE.Points; isSnow: boolean } | null;
   dustSystems: THREE.Points[];
   sparkSystems: Array<{ points: THREE.Points; timer: number }>;
+  basementRuntime: BasementRuntime | null;
   setWireframe: (enabled: boolean) => void;
   setShowColliders: (enabled: boolean) => void;
   dispose: () => void;
@@ -60,10 +68,11 @@ export interface BuiltScene {
 export interface SceneCallbacks {
   onPickupItem: (itemId: string, itemName: string, description: string) => void;
   onPickupBattery?: (amount: number) => void;
-  onNoiseEvent?: (x: number, z: number, radius: number) => void;
+  onNoiseEvent?: (x: number, z: number, radius: number, floorY?: number) => void;
   onInspect: (title: string, text: string) => void;
   onEscapeVictory: () => void;
   onStatusToast: (msg: string) => void;
+  onPowerChange?: (snap: HousePowerSnapshot) => void;
   hasItem: (itemId: string) => boolean;
 }
 
@@ -134,6 +143,7 @@ export async function buildEscapeScene(
   const animatedLights: AnimatedLight[] = [];
   const animatedDoors: AnimatedDoor[] = [];
   const animatedCurtains: THREE.Object3D[] = [];
+  const powerLights: PowerLightEntry[] = [];
   let rainSystem: { points: THREE.Points; isSnow: boolean } | null = null;
   const dustSystems: THREE.Points[] = [];
   const sparkSystems: Array<{ points: THREE.Points; timer: number }> = [];
@@ -500,6 +510,14 @@ export async function buildEscapeScene(
       light.shadow.bias = -0.001;
     }
     scene.add(light);
+    const circuit = classifyLightCircuit(l.x, l.y, l.z);
+    powerLights.push({
+      light,
+      baseIntensity: physIntensity,
+      circuit,
+      flicker: l.flicker ?? 'none',
+      phase: Math.random() * 100,
+    });
     if (l.flicker && l.flicker !== 'none') {
       animatedLights.push({
         light,
@@ -512,6 +530,7 @@ export async function buildEscapeScene(
 
   // 5b. Subtle ceiling fill lights for any rooms without a dedicated map light
   for (const room of map.rooms) {
+    if (room.id === 'cursed_ritual_room') continue; // Cursed room uses dedicated candles + moonlight beam
     const fy = room.floorY ?? 0;
     const hasNearby = map.lights.some((l) => {
       const dx = l.x - room.x;
@@ -529,8 +548,23 @@ export async function buildEscapeScene(
       const fill = new THREE.PointLight(fillColor, 2.2, Math.max(room.width, room.depth) * 1.55, 1.3);
       fill.position.set(room.x, fy + room.height - 0.55, room.z);
       scene.add(fill);
+      powerLights.push({
+        light: fill,
+        baseIntensity: 2.2,
+        circuit: room.id === 'hospital_corridor' || room.id === 'hidden_lab' ? 'hospital' : fy < 0 ? 'basement' : 'house',
+        flicker: 'none',
+        phase: 0,
+      });
     }
   }
+
+  // 5c. Build bespoke haunted basement wing & whole-house generator/breaker system
+  const basementRuntime = buildHauntedBasementWing(scene, map, colliders, interactables, powerLights, audio, {
+    onStatusToast: callbacks.onStatusToast,
+    onInspect: callbacks.onInspect,
+    onNoiseEvent: callbacks.onNoiseEvent,
+    onPowerChange: callbacks.onPowerChange,
+  });
 
   // 6. Environmental Storytelling Details
   for (const st of map.storytelling) {
@@ -603,6 +637,7 @@ export async function buildEscapeScene(
     rainSystem,
     dustSystems,
     sparkSystems,
+    basementRuntime,
     setWireframe: (enabled: boolean) => {
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh && obj.parent !== colliderDebugGroup) {
@@ -639,7 +674,7 @@ async function buildRoom(
   const hw = width / 2;
   const hd = depth / 2;
 
-  if (floorY > 0.1) {
+  if (Math.abs(floorY) > 0.1) {
     walkables.push({
       minX: x - hw,
       maxX: x + hw,
@@ -662,23 +697,75 @@ async function buildRoom(
     Math.max(1, depth / 2.5)
   );
 
-  // Floor
-  const floorGeo = new THREE.PlaneGeometry(width, depth);
-  floorGeo.setAttribute('uv2', floorGeo.attributes.uv);
-  const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(x, floorY, z);
-  floor.receiveShadow = true;
-  scene.add(floor);
+  // Floor (splits into 4 seamless slabs when a stairwell floorHole is defined)
+  if (room.floorHole) {
+    const h = room.floorHole;
+    const xMin = x - hw;
+    const xMax = x + hw;
+    const zMin = z - hd;
+    const zMax = z + hd;
+    const slabs: Array<[number, number, number, number]> = [
+      [xMin, h.minX, zMin, zMax], // West of stairwell
+      [h.maxX, xMax, zMin, zMax], // East of stairwell
+      [h.minX, h.maxX, zMin, h.minZ], // North of stairwell
+      [h.minX, h.maxX, h.maxZ, zMax], // South of stairwell
+    ];
+    for (const [sx0, sx1, sz0, sz1] of slabs) {
+      const sw = sx1 - sx0;
+      const sd = sz1 - sz0;
+      if (sw <= 0.02 || sd <= 0.02) continue;
+      const sGeo = new THREE.PlaneGeometry(sw, sd);
+      sGeo.setAttribute('uv2', sGeo.attributes.uv);
+      const sMesh = new THREE.Mesh(sGeo, floorMat);
+      sMesh.rotation.x = -Math.PI / 2;
+      sMesh.position.set((sx0 + sx1) / 2, floorY, (sz0 + sz1) / 2);
+      sMesh.receiveShadow = true;
+      scene.add(sMesh);
+    }
+  } else {
+    const floorGeo = new THREE.PlaneGeometry(width, depth);
+    floorGeo.setAttribute('uv2', floorGeo.attributes.uv);
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(x, floorY, z);
+    floor.receiveShadow = true;
+    scene.add(floor);
+  }
 
-  // Ceiling
-  const ceilGeo = new THREE.PlaneGeometry(width, depth);
-  ceilGeo.setAttribute('uv2', ceilGeo.attributes.uv);
-  const ceil = new THREE.Mesh(ceilGeo, ceilMat);
-  ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(x, floorY + height, z);
-  ceil.receiveShadow = true;
-  scene.add(ceil);
+  // Ceiling (splits into 4 seamless slabs when a stairwell ceilHole is defined)
+  if (room.ceilHole) {
+    const h = room.ceilHole;
+    const xMin = x - hw;
+    const xMax = x + hw;
+    const zMin = z - hd;
+    const zMax = z + hd;
+    const slabs: Array<[number, number, number, number]> = [
+      [xMin, h.minX, zMin, zMax],
+      [h.maxX, xMax, zMin, zMax],
+      [h.minX, h.maxX, zMin, h.minZ],
+      [h.minX, h.maxX, h.maxZ, zMax],
+    ];
+    for (const [sx0, sx1, sz0, sz1] of slabs) {
+      const sw = sx1 - sx0;
+      const sd = sz1 - sz0;
+      if (sw <= 0.02 || sd <= 0.02) continue;
+      const cGeo = new THREE.PlaneGeometry(sw, sd);
+      cGeo.setAttribute('uv2', cGeo.attributes.uv);
+      const cMesh = new THREE.Mesh(cGeo, ceilMat);
+      cMesh.rotation.x = Math.PI / 2;
+      cMesh.position.set((sx0 + sx1) / 2, floorY + height, (sz0 + sz1) / 2);
+      cMesh.receiveShadow = true;
+      scene.add(cMesh);
+    }
+  } else {
+    const ceilGeo = new THREE.PlaneGeometry(width, depth);
+    ceilGeo.setAttribute('uv2', ceilGeo.attributes.uv);
+    const ceil = new THREE.Mesh(ceilGeo, ceilMat);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(x, floorY + height, z);
+    ceil.receiveShadow = true;
+    scene.add(ceil);
+  }
 
   // 4 Perimeter Walls with automatic doorway cutouts
   const wallDefs: Array<{
@@ -1050,6 +1137,15 @@ function buildStorytelling(
     scene.add(pts);
     sparkSystems.push({ points: pts, timer: 0 });
   }
+}
+
+function classifyLightCircuit(x: number, y: number, z: number): PowerCircuitId {
+  if (y < -0.1) {
+    if (x >= 5 && z <= -1) return 'hospital'; // Hidden lab shares hospital/lab circuit
+    return 'basement';
+  }
+  if (x >= 6 && z >= -3 && z <= 11) return 'hospital';
+  return 'house';
 }
 
 function resolveModelCategory(modelName: string): string {
