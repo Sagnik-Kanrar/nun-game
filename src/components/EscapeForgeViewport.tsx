@@ -337,7 +337,7 @@ export function EscapeForgeViewport({
           }
         }
       }
-      eng.built.secondFloorRuntime?.update(t, dt);
+      eng.built.secondFloorRuntime?.update(t, dt, eng.camera.position);
       eng.built.atticRuntime?.update(t, dt, eng.camera.position);
 
       for (const pts of eng.built.dustSystems) {

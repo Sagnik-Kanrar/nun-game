@@ -550,10 +550,24 @@ export async function buildEscapeScene(
     onPowerChange: callbacks.onPowerChange,
   });
 
-  // 5d. Build bespoke haunted 2nd floor rooms, wall-hugging stair runners & attic stairs
-  const secondFloorRuntime = buildHauntedSecondFloor(scene, map, colliders, interactables, powerLights, {
-    onInspect: callbacks.onInspect,
-  });
+  // 5d. Build bespoke modular 6-room haunted 2nd floor, interconnected puzzles, secret room & attic stairs
+  const secondFloorRuntime = buildHauntedSecondFloor(
+    scene,
+    map,
+    colliders,
+    interactables,
+    powerLights,
+    {
+      onInspect: callbacks.onInspect,
+      onPickupItem: callbacks.onPickupItem,
+      onPickupBattery: callbacks.onPickupBattery,
+      onStatusToast: callbacks.onStatusToast,
+      onNoiseEvent: callbacks.onNoiseEvent,
+      hasItem: callbacks.hasItem,
+    },
+    audio,
+    renderer.capabilities.getMaxAnisotropy()
+  );
 
   // 5e. Build AAA haunted 3rd floor attic with sloping wooden roof, chests, secret wardrobe & escape hatch
   const atticRuntime = buildHauntedAttic(

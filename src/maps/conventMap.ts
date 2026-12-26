@@ -196,7 +196,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: 'upper_landing',
-      name: '2F Stair Landing & Portrait Hall',
+      name: '2F Haunted Library & Landing',
       x: 0,
       z: -3,
       width: 10,
@@ -210,7 +210,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: 'upper_nun_quarters',
-      name: "2F Nun's Private Quarters",
+      name: '2F Haunted Master Bedroom',
       x: 9,
       z: -3,
       width: 8,
@@ -224,7 +224,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: '2f_parlor',
-      name: '2F Cursed Portrait Parlor',
+      name: '2F Abandoned Medical Room',
       x: -9,
       z: -3,
       width: 8,
@@ -241,7 +241,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: '2f_gallery_hall',
-      name: '2F Haunted Gallery Hallway',
+      name: "2F Portrait Gallery & Nun's Secret Room",
       x: 0,
       z: -11,
       width: 10,
@@ -256,7 +256,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: '2f_nursery',
-      name: "2F Abandoned Children's Nursery",
+      name: "2F Abandoned Children's Bedroom",
       x: -9,
       z: -11,
       width: 8,
@@ -273,7 +273,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: '2f_prayer_chapel',
-      name: '2F Forsaken Oratory (Prayer Chapel)',
+      name: '2F Gothic Haunted Chapel',
       x: 9,
       z: -11,
       width: 8,
@@ -674,7 +674,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: Math.PI / 2,
       model: 'door_mansion_ornate',
-      label: "Nun's Quarters Door",
+      label: 'Haunted Master Bedroom Door',
     },
     {
       id: 'door_2f_parlor',
@@ -683,7 +683,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: Math.PI / 2,
       model: 'door_mansion_ornate',
-      label: 'Cursed Parlor Door',
+      label: 'Abandoned Medical Room Door',
     },
     {
       id: 'door_2f_gallery',
@@ -692,7 +692,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: 0,
       model: 'door_mansion_ornate',
-      label: '2F Gallery Hallway Door',
+      label: '2F Portrait Gallery Door',
     },
     {
       id: 'door_2f_nursery',
@@ -701,7 +701,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: Math.PI / 2,
       model: 'door_mansion_ornate',
-      label: "Children's Nursery Door",
+      label: "Abandoned Children's Bedroom Door",
     },
     {
       id: 'door_2f_parlor_nursery',
@@ -710,7 +710,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: 0,
       model: 'door_mansion_ornate',
-      label: 'Parlor-Nursery Connecting Door',
+      label: 'Medical-Bedroom Connecting Door',
     },
     {
       id: 'door_2f_prayer',
@@ -719,7 +719,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: Math.PI / 2,
       model: 'door_mansion_ornate',
-      label: 'Forsaken Oratory Door',
+      label: 'Gothic Haunted Chapel Door',
     },
     {
       id: 'door_2f_nun_prayer',
@@ -728,7 +728,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorY: 3.6,
       rotY: 0,
       model: 'door_mansion_ornate',
-      label: 'Oratory Vestibule Door',
+      label: 'Chapel Vestibule Door',
     },
   ],
   walkables: [
