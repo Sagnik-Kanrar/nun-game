@@ -340,7 +340,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     // =====================================================
     {
       id: 'underground_tunnel',
-      name: 'Underground Pipe Tunnel',
+      name: 'Underground Water Tunnel',
       x: 0,
       z: 5.5,
       width: 6,
@@ -353,7 +353,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: 'basement_storage',
-      name: 'Basement Storage Room',
+      name: 'Abandoned Storage Room',
       x: -8,
       z: 4.5,
       width: 10,
@@ -392,7 +392,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: 'basement_prison',
-      name: 'Torture & Prison Chamber',
+      name: 'Underground Prison & Cage Area',
       x: 0,
       z: -6,
       width: 10,
@@ -405,7 +405,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: 'cursed_ritual_room',
-      name: 'The Cursed Room (Sanctum)',
+      name: 'Final Haunted Puzzle Chamber',
       x: 0,
       z: -16.5,
       width: 10,
@@ -418,7 +418,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     },
     {
       id: 'hidden_lab',
-      name: 'Hidden Laboratory',
+      name: 'Haunted Experiment Room',
       x: 10,
       z: -6,
       width: 10,

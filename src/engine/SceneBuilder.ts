@@ -542,13 +542,25 @@ export async function buildEscapeScene(
     }
   }
 
-  // 5c. Build bespoke haunted basement wing & whole-house generator/breaker system
-  const basementRuntime = buildHauntedBasementWing(scene, map, colliders, interactables, powerLights, audio, {
-    onStatusToast: callbacks.onStatusToast,
-    onInspect: callbacks.onInspect,
-    onNoiseEvent: callbacks.onNoiseEvent,
-    onPowerChange: callbacks.onPowerChange,
-  });
+  // 5c. Build modular 7-room haunted basement complex & whole-house generator/breaker system
+  const basementRuntime = buildHauntedBasementWing(
+    scene,
+    map,
+    colliders,
+    interactables,
+    powerLights,
+    audio,
+    {
+      onStatusToast: callbacks.onStatusToast,
+      onInspect: callbacks.onInspect,
+      onPickupItem: callbacks.onPickupItem,
+      onPickupBattery: callbacks.onPickupBattery,
+      onNoiseEvent: callbacks.onNoiseEvent,
+      onPowerChange: callbacks.onPowerChange,
+      hasItem: callbacks.hasItem,
+    },
+    renderer.capabilities.getMaxAnisotropy()
+  );
 
   // 5d. Build bespoke modular 6-room haunted 2nd floor, interconnected puzzles, secret room & attic stairs
   const secondFloorRuntime = buildHauntedSecondFloor(
