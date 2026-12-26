@@ -261,6 +261,10 @@ export class FirstPersonController {
     this.beamBattery = Math.min(100, this.beamBattery + amount);
   }
 
+  setFearLevel(level: number): void {
+    this.flashlightRig.setFearLevel(level);
+  }
+
   toggleHide(): boolean {
     if (this.isHiding && this.activeHidingSpot) {
       this.camera.position.x = this.activeHidingSpot.exitX;

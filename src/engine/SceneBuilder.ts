@@ -94,11 +94,11 @@ export async function buildEscapeScene(
 ): Promise<BuiltScene> {
   const scene = new THREE.Scene();
   // Haunted horror lighting: readable atmospheric walls with cool ambient fill + warm local pools
-  const baseFog = new THREE.Color(map.fogColor).lerp(new THREE.Color('#0c1017'), 0.42);
+  const baseFog = new THREE.Color('#040507');
   scene.background = baseFog;
-  scene.fog = new THREE.FogExp2(baseFog.getHex(), THREE.MathUtils.clamp(map.fogDensity * 0.88, 0.028, 0.048));
+  scene.fog = new THREE.FogExp2(baseFog.getHex(), THREE.MathUtils.clamp(map.fogDensity * 1.15, 0.045, 0.068));
   scene.environment = assets.getThemeEnvironment(renderer, map.theme);
-  scene.environmentIntensity = 0.28;
+  scene.environmentIntensity = 0.06;
 
   // Dark nocturnal sky dome visible through moonlit windows
   const skyGeo = new THREE.SphereGeometry(65, 24, 16);
@@ -134,11 +134,7 @@ export async function buildEscapeScene(
   });
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-  const hemi = new THREE.HemisphereLight(
-    new THREE.Color(map.ambientColor).lerp(new THREE.Color('#475870'), 0.55),
-    '#1c1816',
-    THREE.MathUtils.clamp(map.ambientIntensity * 0.85, 0.24, 0.42)
-  );
+  const hemi = new THREE.HemisphereLight('#1a2230', '#060506', 0.075);
   scene.add(hemi);
 
   const colliders: AABB2D[] = [];
@@ -170,7 +166,7 @@ export async function buildEscapeScene(
 
   // 0b. Moonlight / Exterior Directional Key Light
   if (map.exterior) {
-    const moonDir = new THREE.DirectionalLight(map.exterior.snow ? '#d8e8ff' : '#9eb8e6', 1.35);
+    const moonDir = new THREE.DirectionalLight(map.exterior.snow ? '#8ba2c8' : '#5f76a3', 0.16);
     moonDir.position.set(-18, 24, 16);
     moonDir.castShadow = true;
     moonDir.shadow.mapSize.set(1024, 1024);
@@ -458,7 +454,7 @@ export async function buildEscapeScene(
   // 5. Build Lights (haunted atmosphere with slightly boosted room visibility)
   let shadowPointCount = 0;
   for (const l of map.lights) {
-    const physIntensity = l.intensity * 3.15;
+    const physIntensity = l.intensity * 0.48;
     let light: THREE.Light;
     if (l.type === 'spot') {
       const sl = new THREE.SpotLight(
@@ -529,12 +525,12 @@ export async function buildEscapeScene(
           : fy < 0
           ? '#cbd5dc'
           : '#e8cba0';
-      const fill = new THREE.PointLight(fillColor, 2.2, Math.max(room.width, room.depth) * 1.55, 1.3);
+      const fill = new THREE.PointLight(fillColor, 0.35, Math.max(room.width, room.depth) * 1.15, 1.8);
       fill.position.set(room.x, fy + room.height - 0.55, room.z);
       scene.add(fill);
       powerLights.push({
         light: fill,
-        baseIntensity: 2.2,
+        baseIntensity: 0.35,
         circuit: room.id === 'hospital_corridor' || room.id === 'hidden_lab' ? 'hospital' : fy < 0 ? 'basement' : 'house',
         flicker: 'none',
         phase: 0,

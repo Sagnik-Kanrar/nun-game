@@ -212,6 +212,7 @@ export function EscapeForgeViewport({
           noiseLevel,
           eng.audio
         );
+        eng.controller.setFearLevel(nunRes.heartbeatIntensity);
         if (nunRes.caught) {
           eng.audio.playJumpscare();
           if (document.pointerLockElement) document.exitPointerLock();
@@ -221,6 +222,8 @@ export function EscapeForgeViewport({
           setHeartbeat(nunRes.heartbeatIntensity);
           setNunState(nunRes.state);
         }
+      } else {
+        eng.controller.setFearLevel(0);
       }
 
       if (eng.claraMesh) {
@@ -798,7 +801,7 @@ export function EscapeForgeViewport({
           <Flashlight className="w-4 h-4 text-[#eab94e]" />
           <div className="flex-1 flex flex-col gap-1">
             <div className="flex justify-between text-[10px] font-bold">
-              <span>[F] BEAM</span>
+              <span>[F] LANTERN</span>
               <span>{beam}%</span>
             </div>
             <div className="h-1 bg-white/15 rounded overflow-hidden">
