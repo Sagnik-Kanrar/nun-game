@@ -169,8 +169,16 @@ export class EvilNunAI {
     this.rightArm.add(ruler);
     this.group.add(this.rightArm);
 
-    // Build patrol waypoints from rooms (skip room 0 spawn so she doesn't spawn on player)
-    const patrolRooms = rooms.length > 2 ? rooms.slice(1) : rooms;
+    // Build patrol waypoints from main rooms — never spawn inside the starting chapel, confession closet, or basement stairs!
+    const excludedIds = new Set(['basement_stair_room', 'basement_vestibule', 'church_confession']);
+    const spawnRoomId = rooms[0]?.id;
+    let patrolRooms = rooms.filter((r) => r.id !== spawnRoomId && !excludedIds.has(r.id));
+    if (patrolRooms.length === 0) patrolRooms = rooms.length > 2 ? rooms.slice(1) : rooms;
+    // Start patrol in Grand Hall (or a distant room) rather than right beside the basement door
+    const startIdx = patrolRooms.findIndex((r) => r.id === 'grand_hall');
+    if (startIdx > 0) {
+      patrolRooms = [...patrolRooms.slice(startIdx), ...patrolRooms.slice(0, startIdx)];
+    }
     this.waypoints = patrolRooms.map((r) => new THREE.Vector3(r.x, r.floorY ?? 0, r.z));
     if (this.waypoints.length === 0) {
       this.waypoints.push(new THREE.Vector3(0, 0, -6));
@@ -238,7 +246,8 @@ export class EvilNunAI {
     if (this.catchCooldown > 0) this.catchCooldown -= clampedDt;
 
     const distToPlayer = this.group.position.distanceTo(playerPos);
-    const sameFloor = Math.abs(playerPos.y - 1.68 - this.group.position.y) < 2.2;
+    const playerFloorY = playerPos.y - 1.68;
+    const sameFloor = Math.abs(playerFloorY - this.group.position.y) < 1.35;
 
     // 1. Sound detection from player movement
     if (noiseLevel > 0.2 && !isHiding) {
@@ -381,7 +390,8 @@ export class EvilNunAI {
       this.catchCooldown <= 0 &&
       !isHiding &&
       sameFloor &&
-      distToPlayer < 1.15;
+      distToPlayer < 1.1 &&
+      canSee;
 
     return {
       state: this.state,
