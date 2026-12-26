@@ -154,9 +154,10 @@ export function MainMenu({
               soundEngine.playClick();
               onContinue();
             }}
-            onMouseEnter={() =>
-              setStatusMessage(`Resuming ${CHAPTERS[Math.max(0, progress.currentChapter - 1)].code}: ${CHAPTERS[Math.max(0, progress.currentChapter - 1)].title}.`)
-            }
+            onMouseEnter={() => {
+              const ch = CHAPTERS[Math.min(CHAPTERS.length - 1, Math.max(0, progress.currentChapter - 1))];
+              setStatusMessage(`Resuming ${ch.code}: ${ch.title}.`);
+            }}
             className="w-full inline-flex items-center justify-between gap-2 px-6 py-3.5 rounded-sm bg-[#181C22]/90 text-[#DFE2EB] border border-[#44474E] transition-colors duration-150 hover:border-[#EEC068] hover:text-[#EEC068] hover:bg-[#1C2026] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B0C7F1]"
           >
             <span className="font-label text-sm font-semibold tracking-wider whitespace-nowrap">

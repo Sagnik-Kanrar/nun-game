@@ -143,13 +143,26 @@ export const useMansionMapStore = create<MansionMapStoreState>()(
 
       setDestinationRoom: (roomId) => set({ selectedDestinationRoomId: roomId }),
 
-      resetMapDiscovery: () =>
+      resetMapDiscovery: () => {
+        const state = get();
+        const adapted = getAdaptedMapById(state.activeMapId);
+        const def = ALL_MAPS.find((m) => m.id === state.activeMapId) ?? ALL_MAPS[0];
         set({
-          ...INITIAL_TRACKING,
-          activeFloor: 'ground',
-          selectedRoomId: 'ground-entrance',
+          currentRoomId: adapted.spawnRoomId,
+          worldPosition: [def.spawn.x, def.spawn.y - 1.68, def.spawn.z],
+          yaw: def.spawn.yaw,
+          discoveredRoomIds: adapted.rooms.map((r) => r.id),
+          unlockedRoomIds: adapted.rooms.filter((r) => !r.lockedByDefault).map((r) => r.id),
+          unlockedDoorIds: [],
+          collectedItemIds: ['item-flashlight'],
+          completedCheckpointIds: [],
+          activeCheckpointId: 1,
+          activeFloor: 'all',
+          selectedRoomId: adapted.spawnRoomId,
+          selectedDestinationRoomId: adapted.rooms[adapted.rooms.length - 1]?.id ?? null,
           basementTopDown: false,
-        }),
+        });
+      },
 
       syncPlayerPosition: (worldX, worldY, worldZ, yaw) => {
         const adapted = getAdaptedMapById(get().activeMapId);

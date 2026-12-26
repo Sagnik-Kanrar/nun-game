@@ -25,6 +25,7 @@ import type { SaveProgress, ZoneId } from '../types/game';
 import type { FloorFilterId } from './types';
 import { getAdaptedMapById, useMansionMapStore } from './useMansionMapStore';
 import { MansionScene3D } from './components/MansionScene3D';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 
 interface CampaignLevelDef {
   level: number;
@@ -137,7 +138,9 @@ export const HauntedMansionMap: React.FC<HauntedMansionMapProps> = ({
     <div className="relative w-screen h-screen bg-[#07090e] text-[#e5e7eb] overflow-hidden select-none">
       {/* Full-Screen 3D Interactive Map */}
       <div className="absolute inset-0 z-0">
-        <MansionScene3D />
+        <ErrorBoundary fallbackTitle="Map Canvas Unavailable" resetLabel="Close Map" onReset={onClose}>
+          <MansionScene3D />
+        </ErrorBoundary>
       </div>
 
       {/* Subtle Vignette Overlay */}

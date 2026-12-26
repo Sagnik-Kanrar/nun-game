@@ -11,18 +11,22 @@ export class SpatialAudio {
 
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.45;
-      this.masterGain.connect(this.ctx.destination);
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.45;
+        this.masterGain.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    } catch {
+      return null;
     }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
-    return this.ctx;
   }
 
   setMuted(muted: boolean): void {
@@ -83,7 +87,11 @@ export class SpatialAudio {
           // ignore
         }
       }
-      node.disconnect();
+      try {
+        node.disconnect();
+      } catch {
+        // ignore
+      }
     }
     this.ambientNodes = [];
     if (this.genHumOsc) {
@@ -92,11 +100,19 @@ export class SpatialAudio {
       } catch {
         // ignore
       }
-      this.genHumOsc.disconnect();
+      try {
+        this.genHumOsc.disconnect();
+      } catch {
+        // ignore
+      }
       this.genHumOsc = null;
     }
     if (this.genHumGain) {
-      this.genHumGain.disconnect();
+      try {
+        this.genHumGain.disconnect();
+      } catch {
+        // ignore
+      }
       this.genHumGain = null;
     }
   }
@@ -307,6 +323,32 @@ export class SpatialAudio {
       gain.connect(this.masterGain!);
       osc.start(now);
       osc.stop(now + 0.68);
+    });
+  }
+
+  playNunScream(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const now = ctx.currentTime;
+    [392, 415.3, 622.25, 830.6].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = i % 2 === 0 ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.42, now + 0.22);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.85);
+      filter.type = 'bandpass';
+      filter.frequency.value = 1150;
+      filter.Q.value = 1.8;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.065, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.95);
     });
   }
 

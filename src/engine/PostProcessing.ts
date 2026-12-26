@@ -153,6 +153,7 @@ export class PostProcessingPipeline {
   }
 
   resize(width: number, height: number): void {
+    if (width < 1 || height < 1) return;
     this.composer.setSize(width, height);
     this.ssaoPass.setSize(width, height);
     this.bloomPass.setSize(width, height);

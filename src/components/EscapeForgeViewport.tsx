@@ -15,15 +15,26 @@ import {
   X,
 } from 'lucide-react';
 import { AssetManager } from '../engine/AssetManager';
-import { buildClaraGhostMesh, buildCursedSantaMesh } from '../engine/CharacterFactory';
+import { buildClaraGhostMesh } from '../engine/CharacterFactory';
+import { CursedSantaAI } from '../engine/cursedSanta';
 import { EvilNunAI, type NunState } from '../engine/EvilNunAI';
 import { FirstPersonController } from '../engine/FirstPersonController';
 import { PostProcessingPipeline, type QualityTier } from '../engine/PostProcessing';
 import { buildEscapeScene, type BuiltScene } from '../engine/SceneBuilder';
+import {
+  DIFFICULTY_MULTIPLIERS,
+  MissionManager,
+  buildEscapeWorldSystems,
+  type EscapeRouteId,
+  type EscapeWorldRuntime,
+  type MissionSnapshot,
+} from '../game/escape';
+import { MissionHUD } from './MissionHUD';
+import gsap from 'gsap';
 import type { HousePowerSnapshot } from '../engine/BasementBuilder';
 import { SpatialAudio } from '../engine/SpatialAudio';
 import { ALL_MAPS } from '../maps';
-import type { AssetManifest, EscapeMapDef, ThemeId } from '../types/map';
+import type { AssetManifest, EscapeMapDef } from '../types/map';
 import type { GameSettings } from '../types/game';
 import { renderFloorPlan } from '../ui/FloorPlanCanvas';
 import { useGameStore } from '../store/useGameStore';
@@ -77,7 +88,6 @@ export function EscapeForgeViewport({
 
   // Modals
   const [showMaps, setShowMaps] = useState(false);
-  const [themeFilter, setThemeFilter] = useState<ThemeId | 'all'>('all');
   const [showFloorPlan, setShowFloorPlan] = useState(false);
   const [showManifest, setShowManifest] = useState(false);
   const [manifest, setManifest] = useState<AssetManifest | null>(null);
@@ -95,6 +105,23 @@ export function EscapeForgeViewport({
     setShowColliders,
   } = useGameStore();
   const [inspectModal, setInspectModal] = useState<{ title: string; body: string; isVictory?: boolean } | null>(null);
+  const [showInventory, setShowInventory] = useState(false);
+  const [keypadModal, setKeypadModal] = useState<{
+    id: 'main_security' | 'attic_chest';
+    title: string;
+    hint: string;
+    expectedCode: string;
+    onSuccess: () => void;
+  } | null>(null);
+  const missionRef = useRef<MissionManager | null>(null);
+  if (!missionRef.current) {
+    missionRef.current = new MissionManager(currentMap.id);
+  }
+  const [missionSnap, setMissionSnap] = useState<MissionSnapshot>(() => missionRef.current!.getSnapshot());
+  useEffect(() => {
+    const m = missionRef.current!;
+    return m.subscribe((snap) => setMissionSnap(snap));
+  }, []);
 
   // Engine refs
   const engineRef = useRef<{
@@ -107,7 +134,8 @@ export function EscapeForgeViewport({
     built: BuiltScene | null;
     nunAI: EvilNunAI | null;
     claraMesh: THREE.Group | null;
-    santaRig: ReturnType<typeof buildCursedSantaMesh> | null;
+    santaAI: CursedSantaAI | null;
+    escapeRuntime: EscapeWorldRuntime | null;
     inventorySet: Set<string>;
     mapStartTime: number;
     lastCheckpoint: { x: number; y: number; z: number; yaw: number };
@@ -118,6 +146,19 @@ export function EscapeForgeViewport({
 
   const showFloorPlanRef = useRef(showFloorPlan);
   showFloorPlanRef.current = showFloorPlan;
+
+  const currentMapRef = useRef(currentMap);
+  currentMapRef.current = currentMap;
+
+  const toastTimerRef = useRef<number | null>(null);
+  const showToast = (title: string, subtitle: string, ms = 3500) => {
+    setToast({ title, subtitle });
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, ms);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -163,7 +204,8 @@ export function EscapeForgeViewport({
       built: null,
       nunAI: null,
       claraMesh: null,
-      santaRig: null,
+      santaAI: null,
+      escapeRuntime: null,
       inventorySet: new Set<string>(),
       mapStartTime: performance.now(),
       lastCheckpoint: { x: 0, y: 1.68, z: 10.5, yaw: 0 },
@@ -181,6 +223,10 @@ export function EscapeForgeViewport({
       if (e.code === 'KeyM') {
         if (document.pointerLockElement) document.exitPointerLock();
         setShowFloorPlan((v) => !v);
+      } else if (e.code === 'KeyI' || e.code === 'Tab') {
+        e.preventDefault();
+        if (document.pointerLockElement) document.exitPointerLock();
+        setShowInventory((v) => !v);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -199,9 +245,11 @@ export function EscapeForgeViewport({
       const eng = engineRef.current;
       if (!eng || !eng.built || caughtRef.current) return;
 
+      const activeMap = currentMapRef.current;
       const { speed, sprinting: isSprint, noiseLevel } = eng.controller.update(dt);
-      eng.audio.updateFootsteps(dt, speed, isSprint, currentMap.theme);
+      eng.audio.updateFootsteps(dt, speed, isSprint, activeMap.theme);
 
+      let combinedFear = 0;
       if (eng.nunAI) {
         const nunRes = eng.nunAI.update(
           dt,
@@ -212,7 +260,7 @@ export function EscapeForgeViewport({
           noiseLevel,
           eng.audio
         );
-        eng.controller.setFearLevel(nunRes.heartbeatIntensity);
+        combinedFear = nunRes.heartbeatIntensity;
         if (nunRes.caught) {
           eng.audio.playJumpscare();
           if (document.pointerLockElement) document.exitPointerLock();
@@ -222,8 +270,6 @@ export function EscapeForgeViewport({
           setHeartbeat(nunRes.heartbeatIntensity);
           setNunState(nunRes.state);
         }
-      } else {
-        eng.controller.setFearLevel(0);
       }
 
       if (eng.claraMesh) {
@@ -231,16 +277,25 @@ export function EscapeForgeViewport({
         eng.claraMesh.position.y = eng.claraMesh.userData.baseY + Math.sin(gt * 1.8) * 0.08;
         eng.claraMesh.rotation.y = Math.sin(gt * 0.6) * 0.35;
       }
-      if (eng.santaRig) {
-        const st = now * 0.00055;
-        const r = 17.5;
-        const sx = Math.cos(st) * r;
-        const sz = Math.sin(st) * r;
-        eng.santaRig.group.position.set(sx, 0, sz);
-        eng.santaRig.group.rotation.y = -st;
-        eng.santaRig.leftArm.rotation.x = Math.sin(st * 14) * 0.35;
-        eng.santaRig.rightArm.rotation.x = -Math.sin(st * 14) * 0.25;
+      if (eng.santaAI) {
+        const santaRes = eng.santaAI.update(
+          dt,
+          eng.camera.position,
+          eng.controller.isHiding,
+          eng.controller.isCrouching,
+          eng.controller.flashlightOn && eng.controller.beamBattery > 0.2,
+          noiseLevel
+        );
+        combinedFear = Math.max(combinedFear, santaRes.threatIntensity);
+        if (santaRes.hitPlayer && !caughtRef.current) {
+          eng.audio.playJumpscare();
+          eng.santaAI.triggerVictory();
+          if (document.pointerLockElement) document.exitPointerLock();
+          setCaught(true);
+        }
       }
+      eng.controller.setFearLevel(combinedFear);
+      eng.escapeRuntime?.update(now * 0.001);
 
       hudTimer += dt;
       if (hudTimer >= 0.1) {
@@ -260,7 +315,7 @@ export function EscapeForgeViewport({
         if (minimapRef.current) {
           renderFloorPlan(
             minimapRef.current,
-            currentMap,
+            activeMap,
             eng.camera.position.x,
             eng.camera.position.z,
             yaw,
@@ -272,7 +327,7 @@ export function EscapeForgeViewport({
         if (showFloorPlanRef.current && largeFpRef.current) {
           renderFloorPlan(
             largeFpRef.current,
-            currentMap,
+            activeMap,
             eng.camera.position.x,
             eng.camera.position.z,
             yaw,
@@ -295,8 +350,9 @@ export function EscapeForgeViewport({
           d.isOpen = true;
           d.targetAngle = Math.PI * 0.48;
           d.collider.active = false;
-          eng.audio.playDoorOpen(currentMap.theme === 'bunker');
-          eng.nunAI?.hearNoise(d.def.x, d.def.z, 8.5, dfy);
+          eng.audio.playDoorOpen(activeMap.theme === 'bunker');
+          eng.nunAI?.hearNoise(d.def.x, d.def.z, 8.5, dfy, 'door');
+          eng.santaAI?.hearNoise(d.def.x, d.def.z, 12.0, dfy, 'door');
         } else if (
           !d.isOpen &&
           d.locked &&
@@ -309,15 +365,15 @@ export function EscapeForgeViewport({
           d.isOpen = true;
           d.targetAngle = Math.PI * 0.48;
           d.collider.active = false;
-          eng.audio.playDoorOpen(currentMap.theme === 'bunker');
-          setToast({ title: 'DOOR UNLOCKED', subtitle: `${d.def.label} (${d.def.requiredItem})` });
+          eng.audio.playDoorOpen(activeMap.theme === 'bunker');
+          showToast('DOOR UNLOCKED', `${d.def.label} (${d.def.requiredItem})`, 4000);
           if (d.def.isExit) {
             const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
             if (document.pointerLockElement) document.exitPointerLock();
             onLevelComplete?.();
             setInspectModal({
-              title: `ESCAPED: ${currentMap.name}`,
-              body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s. The next connected level is now unlocked on the Escape Map!`,
+              title: `ESCAPED: ${activeMap.name}`,
+              body: `You unlocked the exit and escaped ${activeMap.name} in ${secs}s. The next connected level is now unlocked on the Escape Map!`,
               isVictory: true,
             });
           }
@@ -381,12 +437,20 @@ export function EscapeForgeViewport({
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
+      if (document.pointerLockElement) document.exitPointerLock();
       audio.stopAmbience();
       controller.dispose();
       post.dispose();
+      engineRef.current?.escapeRuntime?.dispose();
+      engineRef.current?.nunAI?.dispose();
+      engineRef.current?.santaAI?.dispose();
       engineRef.current?.built?.dispose();
       renderer.dispose();
     };
@@ -405,106 +469,199 @@ export function EscapeForgeViewport({
       eng.inventorySet.clear();
       eng.mapStartTime = performance.now();
 
+      if (eng.escapeRuntime) {
+        eng.escapeRuntime.dispose();
+        eng.escapeRuntime = null;
+      }
+      if (eng.nunAI) {
+        eng.nunAI.dispose();
+        eng.nunAI = null;
+      }
+      if (eng.santaAI) {
+        eng.santaAI.dispose();
+        eng.santaAI = null;
+      }
       if (eng.built) {
         eng.built.dispose();
         eng.built = null;
       }
 
-      const built = await buildEscapeScene(currentMap, eng.renderer, eng.assets, eng.audio, {
-        onPickupItem: (_id, name, desc) => {
-          eng.inventorySet.add(name);
-          setInventory(Array.from(eng.inventorySet));
-          eng.lastCheckpoint = {
-            x: eng.camera.position.x,
-            y: eng.camera.position.y,
-            z: eng.camera.position.z,
-            yaw: 0,
-          };
-          eng.audio.playCheckpointSave();
-          setToast({ title: 'CHECKPOINT SAVED', subtitle: `Collected: ${name}` });
-          setObjectiveText(`Recovered ${name}. ${desc}`);
-          window.setTimeout(() => setToast(null), 4000);
-        },
-        onPickupBattery: (amount) => {
-          eng.controller.addBattery(amount);
-          setBeam(Math.round(eng.controller.beamBattery));
-          setToast({ title: 'BATTERY RESTORED', subtitle: `+${amount}% Flashlight Charge` });
-          window.setTimeout(() => setToast(null), 3000);
-        },
-        onNoiseEvent: (nx, nz, radius, floorY) => {
-          eng.nunAI?.hearNoise(nx, nz, radius, floorY ?? eng.camera.position.y - 1.68);
-        },
-        onInspect: (title, body) => {
-          if (document.pointerLockElement) document.exitPointerLock();
-          setInspectModal({ title, body });
-        },
-        onEscapeVictory: () => {
-          const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
-          if (document.pointerLockElement) document.exitPointerLock();
-          onLevelComplete?.();
-          setInspectModal({
-            title: `ESCAPED: ${currentMap.name}`,
-            body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s. The next connected level is now unlocked on the Escape Map!`,
-            isVictory: true,
+      try {
+        const built = await buildEscapeScene(currentMap, eng.renderer, eng.assets, eng.audio, {
+          onPickupItem: (_id, name, desc) => {
+            eng.inventorySet.add(name);
+            setInventory(Array.from(eng.inventorySet));
+            eng.lastCheckpoint = {
+              x: eng.camera.position.x,
+              y: eng.camera.position.y,
+              z: eng.camera.position.z,
+              yaw: 0,
+            };
+            eng.audio.playCheckpointSave();
+            showToast('CHECKPOINT SAVED', `Collected: ${name}`, 4000);
+            setObjectiveText(`Recovered ${name}. ${desc}`);
+          },
+          onPickupBattery: (amount) => {
+            eng.controller.addBattery(amount);
+            setBeam(Math.round(eng.controller.beamBattery));
+            showToast('BATTERY RESTORED', `+${amount}% Flashlight Charge`, 3000);
+          },
+          onNoiseEvent: (nx, nz, radius, floorY) => {
+            const fy = floorY ?? eng.camera.position.y - 1.68;
+            eng.nunAI?.hearNoise(nx, nz, radius, fy, 'drop');
+            eng.santaAI?.hearNoise(nx, nz, radius * 1.15, fy, 'drop');
+          },
+          onInspect: (title, body) => {
+            if (document.pointerLockElement) document.exitPointerLock();
+            setInspectModal({ title, body });
+          },
+          onEscapeVictory: () => {
+            const secs = ((performance.now() - eng.mapStartTime) / 1000).toFixed(1);
+            if (document.pointerLockElement) document.exitPointerLock();
+            onLevelComplete?.();
+            setInspectModal({
+              title: `ESCAPED: ${currentMap.name}`,
+              body: `You unlocked the exit and escaped ${currentMap.name} in ${secs}s. The next connected level is now unlocked on the Escape Map!`,
+              isVictory: true,
+            });
+          },
+          onStatusToast: (msg) => {
+            showToast('NOTICE', msg, 3500);
+          },
+          onPowerChange: (snap) => {
+            setHousePower(snap);
+          },
+          onTeleportToFloor: (tx, tFloorY, tz, tYaw) => {
+            eng.controller.teleportToFloor(tx, tFloorY, tz, tYaw);
+          },
+          hasItem: (itemName) => eng.inventorySet.has(itemName),
+        });
+
+        if (cancelled) {
+          built.dispose();
+          return;
+        }
+
+        eng.built = built;
+        eng.nunAI = new EvilNunAI(built.scene, currentMap.rooms, built.colliders);
+        const mission = missionRef.current!;
+        mission.loadFromStorage(currentMap.id);
+        const diff = DIFFICULTY_MULTIPLIERS[mission.getDifficulty()];
+        eng.nunAI.setDifficultyScale(diff.nunSpeed, diff.nunHearing, diff.nunSight);
+
+        // Build all 3 independent escape routes, glowing collectibles & puzzle mechanisms
+        eng.escapeRuntime = buildEscapeWorldSystems(
+          built.scene,
+          built.interactables,
+          mission,
+          eng.audio,
+          {
+            onToast: (title, msg) => showToast(title, msg, 4200),
+            onInspectDocument: (item) => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              setInspectModal({ title: item.name.toUpperCase(), body: item.readableText ?? item.description });
+            },
+            onOpenKeypad: (cfg) => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              setKeypadModal(cfg);
+            },
+            onNoiseEvent: (nx, nz, radius, floorY) => {
+              eng.nunAI?.hearNoise(nx, nz, radius, floorY, 'door');
+              eng.santaAI?.hearNoise(nx, nz, radius * 1.15, floorY, 'door');
+            },
+            onCheckpoint: () => {
+              const cp = {
+                x: eng.camera.position.x,
+                y: eng.camera.position.y,
+                z: eng.camera.position.z,
+                yaw: new THREE.Euler().setFromQuaternion(eng.camera.quaternion, 'YXZ').y,
+              };
+              eng.lastCheckpoint = cp;
+              mission.setCheckpoint(cp);
+            },
+            onTriggerEnding: (route: EscapeRouteId) => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              onLevelComplete?.();
+              // Short cinematic camera push toward the unlocked escape opening
+              const targetZ = route === 'main_door' ? eng.camera.position.z + 2.2 : eng.camera.position.z - 2.0;
+              gsap.to(eng.camera.position, {
+                z: targetZ,
+                y: eng.camera.position.y + (route === 'attic' ? 0.65 : 0.08),
+                duration: 1.5,
+                ease: 'power2.inOut',
+                onComplete: () => {
+                  mission.triggerEscape(route);
+                },
+              });
+            },
+          }
+        );
+
+        // Spawn Clara (helpful spirit) near the 2nd room
+        const claraRoom = currentMap.rooms[Math.min(2, currentMap.rooms.length - 1)];
+        if (claraRoom) {
+          const { group: claraGroup } = buildClaraGhostMesh();
+          const cy = claraRoom.floorY ?? 0;
+          claraGroup.position.set(claraRoom.x + 1.4, cy, claraRoom.z - 1.2);
+          claraGroup.userData.baseY = cy;
+          built.scene.add(claraGroup);
+          eng.claraMesh = claraGroup;
+        } else {
+          eng.claraMesh = null;
+        }
+
+        // Spawn modular Cursed Santa patrolling exterior grounds if exterior exists
+        if (currentMap.exterior) {
+          const guardPoints = currentMap.items
+            .filter((it) => it.y >= -0.5 && it.y < 2.5)
+            .slice(0, 3)
+            .map((it) => new THREE.Vector3(it.x, 0, it.z));
+          const patrolPoints = [
+            new THREE.Vector3(17.5, 0, 0),
+            new THREE.Vector3(12.5, 0, 12.5),
+            new THREE.Vector3(0, 0, 17.5),
+            new THREE.Vector3(-12.5, 0, 12.5),
+            new THREE.Vector3(-17.5, 0, 0),
+            new THREE.Vector3(-12.5, 0, -12.5),
+            new THREE.Vector3(0, 0, -17.5),
+            new THREE.Vector3(12.5, 0, -12.5),
+          ];
+          eng.santaAI = new CursedSantaAI(built.scene, {
+            patrolPoints,
+            guardPoints,
+            colliders: built.colliders,
+            muted: eng.audio.isMuted(),
           });
-        },
-        onStatusToast: (msg) => {
-          setToast({ title: 'NOTICE', subtitle: msg });
-          window.setTimeout(() => setToast(null), 3500);
-        },
-        onPowerChange: (snap) => {
-          setHousePower(snap);
-        },
-        onTeleportToFloor: (tx, tFloorY, tz, tYaw) => {
-          eng.controller.teleportToFloor(tx, tFloorY, tz, tYaw);
-        },
-        hasItem: (itemName) => eng.inventorySet.has(itemName),
-      });
-
-      if (cancelled) {
-        built.dispose();
-        return;
+        } else {
+          eng.santaAI = null;
+        }
+        const savedCp = mission.getCheckpoint();
+        eng.lastCheckpoint = savedCp ?? { ...currentMap.spawn };
+        setCaught(false);
+        setHiding(false);
+        setHeartbeat(0);
+        built.scene.add(eng.camera);
+        eng.post.setSceneAndCamera(built.scene, eng.camera);
+        eng.controller.setSpawn(
+          eng.lastCheckpoint.x,
+          eng.lastCheckpoint.y,
+          eng.lastCheckpoint.z,
+          eng.lastCheckpoint.yaw
+        );
+        eng.controller.setColliders(built.colliders);
+        eng.controller.setWalkableSurfaces(built.walkables);
+        eng.controller.setInteractables(built.interactables);
+        eng.controller.setHidingSpots(built.hidingSpots);
+        eng.audio.startAmbience(currentMap.theme);
+        setHousePower(built.basementRuntime ? built.basementRuntime.getPowerSnapshot() : null);
+      } catch (err) {
+        console.error('[EscapeForge] Failed to load map:', currentMap.id, err);
+        if (!cancelled) {
+          showToast('MAP LOAD ERROR', `Could not load ${currentMap.name}. Try another map.`, 5000);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-
-      eng.built = built;
-      eng.nunAI = new EvilNunAI(built.scene, currentMap.rooms, built.colliders);
-
-      // Spawn Clara (helpful spirit) near the 2nd room
-      const claraRoom = currentMap.rooms[Math.min(2, currentMap.rooms.length - 1)];
-      if (claraRoom) {
-        const { group: claraGroup } = buildClaraGhostMesh();
-        const cy = claraRoom.floorY ?? 0;
-        claraGroup.position.set(claraRoom.x + 1.4, cy, claraRoom.z - 1.2);
-        claraGroup.userData.baseY = cy;
-        built.scene.add(claraGroup);
-        eng.claraMesh = claraGroup;
-      } else {
-        eng.claraMesh = null;
-      }
-
-      // Spawn Cursed Santa patrolling exterior grounds if exterior exists
-      if (currentMap.exterior) {
-        const santa = buildCursedSantaMesh();
-        santa.group.position.set(17.5, 0, 0);
-        built.scene.add(santa.group);
-        eng.santaRig = santa;
-      } else {
-        eng.santaRig = null;
-      }
-      eng.lastCheckpoint = { ...currentMap.spawn };
-      setCaught(false);
-      setHiding(false);
-      setHeartbeat(0);
-      built.scene.add(eng.camera);
-      eng.post.setSceneAndCamera(built.scene, eng.camera);
-      eng.controller.setSpawn(currentMap.spawn.x, currentMap.spawn.y, currentMap.spawn.z, currentMap.spawn.yaw);
-      eng.controller.setColliders(built.colliders);
-      eng.controller.setWalkableSurfaces(built.walkables);
-      eng.controller.setInteractables(built.interactables);
-      eng.controller.setHidingSpots(built.hidingSpots);
-      eng.audio.startAmbience(currentMap.theme);
-      setHousePower(built.basementRuntime ? built.basementRuntime.getPowerSnapshot() : null);
-      setLoading(false);
     };
 
     void load();
@@ -517,12 +674,17 @@ export function EscapeForgeViewport({
     if (document.pointerLockElement) document.exitPointerLock();
     setShowManifest(true);
     if (!manifest && engineRef.current) {
-      const m = await engineRef.current.assets.getManifest();
-      setManifest(m);
+      try {
+        const m = await engineRef.current.assets.getManifest();
+        setManifest(m);
+      } catch (err) {
+        console.error('[EscapeForge] Failed to load manifest:', err);
+        showToast('MANIFEST UNAVAILABLE', 'Could not load asset manifest right now.', 4000);
+      }
     }
   };
 
-  const filteredMaps = themeFilter === 'all' ? ALL_MAPS : ALL_MAPS.filter((m) => m.theme === themeFilter);
+  const filteredMaps = ALL_MAPS;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#464c56] text-[#eef2f6] select-none">
@@ -558,17 +720,26 @@ export function EscapeForgeViewport({
         </div>
       )}
 
-      {/* Nun Alert Status when chasing or investigating nearby */}
-      {heartbeat > 0.25 && (nunState === 'chase' || nunState === 'investigate') && (
+      {/* Nun Alert Status when chasing, attacking, screaming, staring or investigating nearby */}
+      {heartbeat > 0.25 &&
+        (nunState === 'chase' ||
+          nunState === 'attack' ||
+          nunState === 'scream' ||
+          nunState === 'stare' ||
+          nunState === 'investigate') && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 pointer-events-none z-25">
           <div
             className={`px-3.5 py-1 rounded-sm text-[11px] font-extrabold tracking-widest border ${
-              nunState === 'chase'
+              nunState === 'chase' || nunState === 'attack' || nunState === 'scream'
                 ? 'bg-[#7f1d1d]/90 border-[#ef4444] text-white animate-pulse'
                 : 'bg-[#755400]/85 border-[#eab308] text-[#fef08a]'
             }`}
           >
-            {nunState === 'chase' ? 'SISTER MADELINE SPOTTED YOU!' : 'SHE HEARD SOMETHING...'}
+            {nunState === 'chase' || nunState === 'attack' || nunState === 'scream'
+              ? 'SISTER MADELINE SPOTTED YOU!'
+              : nunState === 'stare'
+              ? 'SHE IS STARING AT YOU...'
+              : 'SHE HEARD SOMETHING...'}
           </div>
         </div>
       )}
@@ -592,6 +763,7 @@ export function EscapeForgeViewport({
                   const cp = eng.lastCheckpoint;
                   eng.controller.setSpawn(cp.x, cp.y, cp.z, cp.yaw);
                   eng.nunAI?.resetToPatrol();
+                  eng.santaAI?.resetToPatrol();
                   setCaught(false);
                 }}
                 className="px-4 py-2.5 rounded-sm bg-[#93000a] hover:bg-[#b91c1c] text-white text-xs font-bold tracking-wider"
@@ -669,13 +841,19 @@ export function EscapeForgeViewport({
             <MapIcon className="w-3.5 h-3.5" /> Floor Plan [M]
           </button>
           <button
-            onClick={onOpenParishMap}
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              onOpenParishMap();
+            }}
             className="flex items-center gap-1.5 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
           >
             <Compass className="w-3.5 h-3.5" /> Parish Map
           </button>
           <button
-            onClick={onOpenCodex}
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              onOpenCodex();
+            }}
             className="flex items-center gap-1.5 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
           >
             <BookOpen className="w-3.5 h-3.5" /> Codex
@@ -687,7 +865,10 @@ export function EscapeForgeViewport({
             Manifest
           </button>
           <button
-            onClick={() => setShowGraphics(true)}
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              setShowGraphics(true);
+            }}
             className="flex items-center gap-1 bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -703,7 +884,10 @@ export function EscapeForgeViewport({
             {settings.audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
           <button
-            onClick={onQuitToMenu}
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              onQuitToMenu();
+            }}
             title="Main Menu"
             className="bg-[#141820]/90 border border-white/15 rounded-md px-2.5 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[#eab94e]"
           >
@@ -825,28 +1009,15 @@ export function EscapeForgeViewport({
       {/* Map Library Modal */}
       {showMaps && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-5">
-          <div className="bg-[#121720] border border-white/15 rounded-xl p-5 w-[1000px] max-w-[96vw] max-h-[86vh] flex flex-col gap-3">
+          <div className="bg-[#121720] border border-white/15 rounded-xl p-5 w-[520px] max-w-[96vw] flex flex-col gap-3">
             <div className="flex justify-between items-start">
               <div>
-                <h2 className="text-lg font-bold">EscapeForge 3D Map Library ({ALL_MAPS.length})</h2>
-                <p className="text-xs text-[#98a2b3]">All 20 requested locations + curated variations with PBR materials & exteriors</p>
+                <h2 className="text-lg font-bold">EscapeForge 3D Map ({ALL_MAPS.length})</h2>
+                <p className="text-xs text-[#98a2b3]">Main interconnected haunted parish complex</p>
               </div>
               <button onClick={() => setShowMaps(false)} className="p-1.5 rounded bg-white/10 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <div className="flex gap-2 flex-wrap">
-              {(['all', 'mansion', 'hospital', 'bunker', 'hotel'] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setThemeFilter(t)}
-                  className={`px-3 py-1.5 rounded text-xs font-bold uppercase cursor-pointer ${
-                    themeFilter === t ? 'bg-[#eab94e]/25 border border-[#eab94e] text-[#eab94e]' : 'bg-white/5 border border-white/10 text-[#98a2b3]'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 gap-3">
               {filteredMaps.map((m) => (
                 <div
                   key={m.id}
@@ -1019,6 +1190,46 @@ export function EscapeForgeViewport({
           </div>
         </div>
       )}
+      {/* Three-Route Survival Mission Tracker, Inventory, Keypad & Endings */}
+      <MissionHUD
+        snapshot={missionSnap}
+        showInventory={showInventory}
+        onToggleInventory={() => {
+          if (!showInventory && document.pointerLockElement) document.exitPointerLock();
+          setShowInventory((v) => !v);
+        }}
+        onSelectRoute={(route) => missionRef.current?.setRoute(route)}
+        onSelectItem={(id) => {
+          missionRef.current?.selectItem(id);
+          showToast('ITEM SELECTED', 'Approach the matching lock or mechanism and press [E].', 2800);
+        }}
+        onInspectDocument={(item) => {
+          setShowInventory(false);
+          setInspectModal({ title: item.name.toUpperCase(), body: item.readableText ?? item.description });
+        }}
+        onSetDifficulty={(d) => {
+          missionRef.current?.setDifficulty(d);
+          const mult = DIFFICULTY_MULTIPLIERS[d];
+          engineRef.current?.nunAI?.setDifficultyScale(mult.nunSpeed, mult.nunHearing, mult.nunSight);
+          showToast('DIFFICULTY UPDATED', `${mult.label} mode active.`, 2600);
+        }}
+        onResetProgress={() => {
+          missionRef.current?.reset(currentMap.id);
+          engineRef.current?.escapeRuntime?.syncFromMission();
+          engineRef.current?.controller.setSpawn(
+            currentMap.spawn.x,
+            currentMap.spawn.y,
+            currentMap.spawn.z,
+            currentMap.spawn.yaw
+          );
+          engineRef.current?.nunAI?.resetToPatrol();
+          setShowInventory(false);
+          showToast('MISSION RESET', 'All escape routes reset for a fresh run.', 3000);
+        }}
+        keypad={keypadModal}
+        onCloseKeypad={() => setKeypadModal(null)}
+        onQuitToMenu={onQuitToMenu}
+      />
     </div>
   );
 }

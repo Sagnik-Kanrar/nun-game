@@ -5,6 +5,7 @@ import { EscapeMapView } from './components/EscapeMapView';
 import { CharacterCodexView } from './components/CharacterCodexView';
 import { DEFAULT_PROGRESS, DEFAULT_SETTINGS } from './data/gameData';
 import { GameSettings, SaveProgress, ScreenView, ZoneId } from './types/game';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { soundEngine } from './utils/audio';
 
 const STORAGE_PROGRESS_KEY = 'christmas-nightmare-progress-v1';
@@ -141,25 +142,37 @@ export default function App() {
 
   if (screen === 'gameplay') {
     return (
-      <EscapeForgeViewport
-        initialMapId={activeMapId}
-        settings={settings}
-        onUpdateSettings={setSettings}
-        onOpenParishMap={() => navigateTo('map')}
-        onOpenCodex={() => navigateTo('codex')}
-        onLevelComplete={handleLevelComplete}
-        onQuitToMenu={() => setScreen('menu')}
-      />
+      <ErrorBoundary
+        fallbackTitle="3D View Encountered an Error"
+        resetLabel="Return to Menu"
+        onReset={() => setScreen('menu')}
+      >
+        <EscapeForgeViewport
+          initialMapId={activeMapId}
+          settings={settings}
+          onUpdateSettings={setSettings}
+          onOpenParishMap={() => navigateTo('map')}
+          onOpenCodex={() => navigateTo('codex')}
+          onLevelComplete={handleLevelComplete}
+          onQuitToMenu={() => setScreen('menu')}
+        />
+      </ErrorBoundary>
     );
   }
 
   if (screen === 'map') {
     return (
-      <EscapeMapView
-        progress={progress}
-        onBack={() => setScreen(previousScreen === 'gameplay' ? 'gameplay' : 'menu')}
-        onEnterZone={(zoneId, chapterId, mapId) => handleSelectChapter(chapterId, zoneId, mapId)}
-      />
+      <ErrorBoundary
+        fallbackTitle="3D Escape Map Error"
+        resetLabel="Back"
+        onReset={() => setScreen(previousScreen === 'gameplay' ? 'gameplay' : 'menu')}
+      >
+        <EscapeMapView
+          progress={progress}
+          onBack={() => setScreen(previousScreen === 'gameplay' ? 'gameplay' : 'menu')}
+          onEnterZone={(zoneId, chapterId, mapId) => handleSelectChapter(chapterId, zoneId, mapId)}
+        />
+      </ErrorBoundary>
     );
   }
 

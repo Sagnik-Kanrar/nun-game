@@ -28,6 +28,7 @@ export function renderFloorPlan(
     return fy >= -1.5 && fy <= 2.2;
   });
   const roomList = visibleRooms.length > 0 ? visibleRooms : map.rooms;
+  if (roomList.length === 0) return;
 
   // Compute bounding box of visible floor rooms
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -38,8 +39,8 @@ export function renderFloorPlan(
     maxZ = Math.max(maxZ, r.z + r.depth / 2);
   }
   const pad = 2.0;
-  const spanX = maxX - minX + pad * 2;
-  const spanZ = maxZ - minZ + pad * 2;
+  const spanX = Math.max(1, maxX - minX + pad * 2);
+  const spanZ = Math.max(1, maxZ - minZ + pad * 2);
   const scale = Math.min(w / spanX, h / spanZ);
   const offX = (w - spanX * scale) / 2 - (minX - pad) * scale;
   const offZ = (h - spanZ * scale) / 2 - (minZ - pad) * scale;

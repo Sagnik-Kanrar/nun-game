@@ -113,7 +113,11 @@ const RoomBadgeSprite: React.FC<RoomBadgeSpriteProps> = ({
       : 'rgba(100, 116, 139, 0.75)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(2, 2, w - 4, h - 4, 8);
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(2, 2, w - 4, h - 4, 8);
+    } else {
+      ctx.rect(2, 2, w - 4, h - 4);
+    }
     ctx.fill();
     ctx.stroke();
 
@@ -160,6 +164,31 @@ export const RoomModule: React.FC<RoomModuleProps> = React.memo(
     onDoubleClick,
     onHover,
   }) => {
+    // Determine ambient/accent light color for this room (hooks MUST run unconditionally before early return)
+    const accentLightColor = useMemo(() => {
+      if (room.lightColor) return room.lightColor;
+      if (room.dangerZone) return '#ef4444';
+      if (checkpointStatus === 'completed') return '#22c55e';
+      if (checkpointStatus === 'active') return '#eab308';
+      if (!isDiscovered) return '#3b82f6';
+      return '#f59e0b';
+    }, [room.lightColor, room.dangerZone, checkpointStatus, isDiscovered]);
+
+    const accentIntensity = useMemo(() => {
+      if (room.dangerZone || room.hasWater) return 2.2;
+      if (checkpointStatus === 'completed' || checkpointStatus === 'active') return 1.8;
+      if (!isDiscovered) return 0.95;
+      return 1.1;
+    }, [room.dangerZone, room.hasWater, checkpointStatus, isDiscovered]);
+
+    useEffect(() => {
+      return () => {
+        if (document.body.style.cursor === 'pointer') {
+          document.body.style.cursor = 'auto';
+        }
+      };
+    }, []);
+
     if (room.isSecret && !showSecretPassages && !isDiscovered) {
       return null;
     }
@@ -182,23 +211,6 @@ export const RoomModule: React.FC<RoomModuleProps> = React.memo(
       : isBasement
       ? SHARED_MATERIALS.basementWall
       : SHARED_MATERIALS.mansionWall;
-
-    // Determine ambient/accent light color for this room
-    const accentLightColor = useMemo(() => {
-      if (room.lightColor) return room.lightColor;
-      if (room.dangerZone) return '#ef4444';
-      if (checkpointStatus === 'completed') return '#22c55e';
-      if (checkpointStatus === 'active') return '#eab308';
-      if (!isDiscovered) return '#3b82f6';
-      return '#f59e0b';
-    }, [room.lightColor, room.dangerZone, checkpointStatus, isDiscovered]);
-
-    const accentIntensity = useMemo(() => {
-      if (room.dangerZone || room.hasWater) return 2.2;
-      if (checkpointStatus === 'completed' || checkpointStatus === 'active') return 1.8;
-      if (!isDiscovered) return 0.95;
-      return 1.1;
-    }, [room.dangerZone, room.hasWater, checkpointStatus, isDiscovered]);
 
     const damaged = new Set(room.damagedWalls ?? []);
     const northH = damaged.has('north') ? wallHeight * 0.42 : wallHeight;
