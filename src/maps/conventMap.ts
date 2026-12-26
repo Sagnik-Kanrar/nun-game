@@ -16,10 +16,10 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     'One interconnected haunted complex: begin in the Main Church, infiltrate the Haunted Mansion & Grand Hall, solve puzzles in the Study Room, gather batteries in the Kitchen, survive the Underground Basement, and escape via the Attic or Secret Escape Passage.',
   difficulty: 'Nightmare',
   lightingProfile: 'flicker_horror',
-  fogColor: '#07090e',
-  fogDensity: 0.055,
-  ambientColor: '#1e293b',
-  ambientIntensity: 0.35,
+  fogColor: '#0c1017',
+  fogDensity: 0.042,
+  ambientColor: '#2c3a4f',
+  ambientIntensity: 0.42,
   spawn: { x: 0, y: 1.68, z: 18.5, yaw: 0 },
   escapeObjective:
     'Explore the Church, Mansion, and Basement to recover the Sanctum Master Key and escape through the Attic Hatch or Basement Escape Passage.',
@@ -160,6 +160,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorTex: 'hospital_tile_floor',
       wallTex: 'hospital_wall_paint',
       ceilingTex: 'hospital_ceiling_acoustic',
+      wainscotTex: 'hospital_tile_wainscot',
       windows: [
         { wall: 'east', offset: -3.0, width: 1.4, height: 1.8, sillHeight: 1.0, moonlit: true },
         { wall: 'east', offset: 3.0, width: 1.4, height: 1.8, sillHeight: 1.0, moonlit: true },
@@ -177,6 +178,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorTex: 'mansion_wood_parquet',
       wallTex: 'mansion_wallpaper_damask',
       ceilingTex: 'mansion_plaster_ceiling',
+      wainscotTex: 'mansion_wainscoting',
     },
     {
       id: 'upper_nun_quarters',
@@ -190,6 +192,7 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
       floorTex: 'mansion_rug_persian',
       wallTex: 'mansion_wallpaper_damask',
       ceilingTex: 'mansion_plaster_ceiling',
+      wainscotTex: 'mansion_wainscoting',
     },
 
     // =====================================================
@@ -416,14 +419,14 @@ export const HAUNTED_CONVENT_MAP: EscapeMapDef = {
     { model: 'barrel_hazard', x: -11.5, y: -3.4, z: -6.0, collide: true },
   ],
   lights: [
-    { type: 'point', x: 0, y: 4.8, z: 16, color: '#ffd99c', intensity: 1.0, distance: 11, flicker: 'subtle', castShadow: true },
-    { type: 'point', x: 0, y: 5.0, z: 5, color: '#ffb870', intensity: 1.0, distance: 12, flicker: 'subtle' },
-    { type: 'point', x: -9, y: 3.0, z: 5, color: '#ffae66', intensity: 0.85, distance: 8, flicker: 'subtle' },
-    { type: 'point', x: -9, y: 3.0, z: -4, color: '#ff9e5e', intensity: 0.8, distance: 8, flicker: 'broken' },
-    { type: 'point', x: 9, y: 3.1, z: 4, color: '#a5c9ff', intensity: 0.75, distance: 9, flicker: 'broken' },
-    { type: 'point', x: 0, y: -0.6, z: -6, color: '#ff7043', intensity: 0.8, distance: 9, flicker: 'broken' },
-    { type: 'point', x: 10, y: -0.4, z: -6, color: '#dc2626', intensity: 1.2, distance: 10, flicker: 'emergency_pulse' },
-    { type: 'point', x: 0, y: -0.8, z: 5, color: '#3b82f6', intensity: 0.75, distance: 9, flicker: 'subtle' },
+    { type: 'point', x: 0, y: 4.8, z: 16, color: '#ffe0a8', intensity: 1.35, distance: 13, flicker: 'subtle', castShadow: true },
+    { type: 'point', x: 0, y: 5.0, z: 5, color: '#ffd096', intensity: 1.35, distance: 14, flicker: 'subtle' },
+    { type: 'point', x: -9, y: 3.0, z: 5, color: '#ffc480', intensity: 1.15, distance: 10, flicker: 'subtle' },
+    { type: 'point', x: -9, y: 3.0, z: -4, color: '#ffbe7c', intensity: 1.1, distance: 10, flicker: 'broken' },
+    { type: 'point', x: 9, y: 3.1, z: 4, color: '#cfe7e4', intensity: 1.2, distance: 11, flicker: 'subtle' },
+    { type: 'point', x: 0, y: -0.6, z: -6, color: '#e6b273', intensity: 1.15, distance: 10, flicker: 'subtle' },
+    { type: 'point', x: 10, y: -0.4, z: -6, color: '#9cd6d0', intensity: 1.2, distance: 11, flicker: 'subtle' },
+    { type: 'point', x: 0, y: -0.8, z: 5, color: '#7ea8d9', intensity: 1.05, distance: 10, flicker: 'subtle' },
   ],
   storytelling: [
     { type: 'dust_motes', x: 0, y: 0.4, z: 16, scale: 1.8 },

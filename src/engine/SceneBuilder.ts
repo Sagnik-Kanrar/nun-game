@@ -79,12 +79,12 @@ export async function buildEscapeScene(
   callbacks: SceneCallbacks
 ): Promise<BuiltScene> {
   const scene = new THREE.Scene();
-  // Dark horror target: 5-12% ambient brightness so the handheld flashlight is primary illumination
-  const baseFog = new THREE.Color(map.fogColor).lerp(new THREE.Color('#07090e'), 0.55);
+  // Haunted horror lighting: readable atmospheric walls with cool ambient fill + warm local pools
+  const baseFog = new THREE.Color(map.fogColor).lerp(new THREE.Color('#0c1017'), 0.42);
   scene.background = baseFog;
-  scene.fog = new THREE.FogExp2(baseFog.getHex(), Math.max(0.052, map.fogDensity * 1.45));
+  scene.fog = new THREE.FogExp2(baseFog.getHex(), THREE.MathUtils.clamp(map.fogDensity * 0.88, 0.028, 0.048));
   scene.environment = assets.getThemeEnvironment(renderer, map.theme);
-  scene.environmentIntensity = 0.12;
+  scene.environmentIntensity = 0.28;
 
   // Dark nocturnal sky dome visible through moonlit windows
   const skyGeo = new THREE.SphereGeometry(65, 24, 16);
@@ -121,9 +121,9 @@ export async function buildEscapeScene(
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
   const hemi = new THREE.HemisphereLight(
-    new THREE.Color(map.ambientColor).lerp(new THREE.Color('#1e293b'), 0.65),
-    '#080a0f',
-    THREE.MathUtils.clamp(map.ambientIntensity * 0.22, 0.06, 0.12)
+    new THREE.Color(map.ambientColor).lerp(new THREE.Color('#475870'), 0.55),
+    '#1c1816',
+    THREE.MathUtils.clamp(map.ambientIntensity * 0.85, 0.24, 0.42)
   );
   scene.add(hemi);
 
@@ -461,19 +461,19 @@ export async function buildEscapeScene(
     })
   );
 
-  // 5. Build Lights (calibrated for dark horror atmosphere: 5-12% ambient + local pools)
+  // 5. Build Lights (haunted atmosphere with slightly boosted room visibility)
   let shadowPointCount = 0;
   for (const l of map.lights) {
-    const physIntensity = l.intensity * 2.2;
+    const physIntensity = l.intensity * 3.15;
     let light: THREE.Light;
     if (l.type === 'spot') {
       const sl = new THREE.SpotLight(
         l.color,
         physIntensity,
-        Math.max(l.distance, 14),
+        Math.max(l.distance * 1.25, 16),
         l.angle ?? Math.PI / 4,
         0.55,
-        l.decay ?? 1.4
+        l.decay ?? 1.28
       );
       sl.position.set(l.x, l.y, l.z);
       if (l.target) {
@@ -487,8 +487,8 @@ export async function buildEscapeScene(
       const pl = new THREE.PointLight(
         l.color,
         physIntensity,
-        Math.max(l.distance, 14),
-        l.decay ?? 1.4
+        Math.max(l.distance * 1.25, 16),
+        l.decay ?? 1.28
       );
       pl.position.set(l.x, l.y, l.z);
       light = pl;
@@ -507,6 +507,28 @@ export async function buildEscapeScene(
         flicker: l.flicker,
         phase: Math.random() * 100,
       });
+    }
+  }
+
+  // 5b. Subtle ceiling fill lights for any rooms without a dedicated map light
+  for (const room of map.rooms) {
+    const fy = room.floorY ?? 0;
+    const hasNearby = map.lights.some((l) => {
+      const dx = l.x - room.x;
+      const dz = l.z - room.z;
+      const dy = Math.abs(l.y - (fy + room.height * 0.7));
+      return dy < 2.6 && Math.hypot(dx, dz) < Math.max(room.width, room.depth) * 0.65;
+    });
+    if (!hasNearby) {
+      const fillColor =
+        room.wallTex === 'hospital_wall_paint'
+          ? '#c7e3e0'
+          : fy < 0
+          ? '#cbd5dc'
+          : '#e8cba0';
+      const fill = new THREE.PointLight(fillColor, 2.2, Math.max(room.width, room.depth) * 1.55, 1.3);
+      fill.position.set(room.x, fy + room.height - 0.55, room.z);
+      scene.add(fill);
     }
   }
 
@@ -749,19 +771,35 @@ async function buildRoom(
         assets
       );
 
-      // Optional wainscoting lower band
-      if (room.wainscotTex) {
+      // Wainscoting lower band (also auto-applies teal ceramic lower tile in hospital rooms like Ref #1)
+      const effectiveWainscot =
+        room.wainscotTex ?? (room.wallTex === 'hospital_wall_paint' ? 'hospital_tile_wainscot' : undefined);
+      const wainscotHeight = room.wallTex === 'hospital_wall_paint' ? 1.25 : 1.05;
+      if (effectiveWainscot) {
         await placeWallBlock(
           w.axis,
           w.fixedCoord,
           seg.start,
           seg.end,
           floorY,
-          floorY + 1.05,
-          room.wainscotTex,
+          floorY + wainscotHeight,
+          effectiveWainscot,
           scene,
           assets,
           WALL_THICKNESS + 0.03
+        );
+        // Chair rail / cap molding lip for crisp 3D relief
+        await placeWallBlock(
+          w.axis,
+          w.fixedCoord,
+          seg.start,
+          seg.end,
+          floorY + wainscotHeight - 0.02,
+          floorY + wainscotHeight + 0.055,
+          effectiveWainscot,
+          scene,
+          assets,
+          WALL_THICKNESS + 0.07
         );
       }
 

@@ -1,7 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { Html } from '@react-three/drei';
-import { Lock, Skull, CheckCircle2, Target } from 'lucide-react';
 import type { MansionRoomDef } from '../types';
 import { FurnitureMesh } from './FurnitureMeshes';
 
@@ -63,6 +61,87 @@ const SHARED_MATERIALS = {
   gothicFrame: new THREE.MeshStandardMaterial({ color: '#3b2a12', roughness: 0.6 }),
   gothicCanvas: new THREE.MeshStandardMaterial({ color: '#15100d', roughness: 0.8 }),
   gothicChain: new THREE.MeshStandardMaterial({ color: '#4a2c1c', roughness: 0.7, metalness: 0.6 }),
+};
+
+interface RoomBadgeSpriteProps {
+  label: string;
+  position: [number, number, number];
+  isLocked: boolean;
+  isDanger: boolean;
+  checkpointStatus: 'completed' | 'active' | 'danger' | 'undiscovered' | null;
+}
+
+const RoomBadgeSprite: React.FC<RoomBadgeSpriteProps> = ({
+  label,
+  position,
+  isLocked,
+  isDanger,
+  checkpointStatus,
+}) => {
+  const { texture, aspect } = useMemo(() => {
+    const prefix = [
+      isLocked ? '🔒' : '',
+      isDanger ? '☠' : '',
+      checkpointStatus === 'completed' ? '✓' : '',
+      checkpointStatus === 'active' ? '◎' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const text = prefix ? `${prefix}  ${label}` : label;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d')!;
+    const font = '600 26px Georgia, "Times New Roman", serif';
+    ctx.font = font;
+    const textW = Math.ceil(ctx.measureText(text).width);
+    const padX = 28;
+    const w = Math.max(120, textW + padX * 2);
+    const h = 56;
+    canvas.width = w;
+    canvas.height = h;
+
+    // Rounded dark card
+    ctx.fillStyle = 'rgba(9, 12, 18, 0.92)';
+    ctx.strokeStyle = isDanger
+      ? 'rgba(239, 68, 68, 0.85)'
+      : isLocked
+      ? 'rgba(248, 113, 113, 0.7)'
+      : checkpointStatus === 'completed'
+      ? 'rgba(74, 222, 128, 0.75)'
+      : checkpointStatus === 'active'
+      ? 'rgba(250, 204, 21, 0.85)'
+      : 'rgba(100, 116, 139, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(2, 2, w - 4, h - 4, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillText(text, w / 2, h / 2 + 1);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return { texture: tex, aspect: w / h };
+  }, [label, isLocked, isDanger, checkpointStatus]);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  const height = 0.92;
+  return (
+    <sprite position={position} scale={[height * aspect, height, 1]} renderOrder={10}>
+      <spriteMaterial map={texture} transparent depthTest={false} sizeAttenuation />
+    </sprite>
+  );
 };
 
 export const RoomModule: React.FC<RoomModuleProps> = React.memo(
@@ -296,27 +375,15 @@ export const RoomModule: React.FC<RoomModuleProps> = React.memo(
           </group>
         )}
 
-        {/* Floating Room Badge (Lock / Checkpoint / Danger / Name on Hover or Select) */}
+        {/* Floating Room Badge (WebGL Sprite — avoids nested React root unmount errors) */}
         {(!isUnlocked || isSelected || isHovered || checkpointStatus || room.dangerZone) && (
-          <Html
-            position={[0, wallHeight + 0.85, 0]}
-            center
-            distanceFactor={24}
-            zIndexRange={[10, 0]}
-            style={{ pointerEvents: 'none' }}
-          >
-            <div className="flex flex-col items-center gap-1 select-none whitespace-nowrap">
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-[#090c12]/90 border border-[#3a3f4b] shadow-lg backdrop-blur-xs">
-                {!isUnlocked && <Lock className="w-3 h-3 text-[#f87171]" />}
-                {room.dangerZone && <Skull className="w-3 h-3 text-[#ef4444]" />}
-                {checkpointStatus === 'completed' && <CheckCircle2 className="w-3 h-3 text-[#4ade80]" />}
-                {checkpointStatus === 'active' && <Target className="w-3 h-3 text-[#facc15]" />}
-                <span className="font-display text-[11px] font-semibold tracking-wide text-[#e5e7eb]">
-                  {isDiscovered || isSelected ? room.name : 'Undiscovered'}
-                </span>
-              </div>
-            </div>
-          </Html>
+          <RoomBadgeSprite
+            label={isDiscovered || isSelected ? room.name : 'Undiscovered'}
+            position={[0, wallHeight + 1.05, 0]}
+            isLocked={!isUnlocked}
+            isDanger={Boolean(room.dangerZone)}
+            checkpointStatus={checkpointStatus}
+          />
         )}
       </group>
     );

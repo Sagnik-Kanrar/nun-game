@@ -488,7 +488,7 @@ export function generateMapVariations(): EscapeMapDef[] {
     lights.push(
       { type: 'point', x: upperRoom.x, y: 3.6 + 2.8, z: upperRoom.z, color: lightCfg.mainColor, intensity: 1.4, distance: 9, flicker: 'subtle' },
       { type: 'point', x: atticRoom.x, y: 7.2 + 2.5, z: atticRoom.z, color: '#ffae66', intensity: 1.1, distance: 8, flicker: 'broken' },
-      { type: 'point', x: basementRoom.x, y: -3.4 + 2.7, z: basementRoom.z, color: '#dc2626', intensity: 1.3, distance: 9, flicker: 'emergency_pulse' }
+      { type: 'point', x: basementRoom.x, y: -3.4 + 2.7, z: basementRoom.z, color: '#c9a679', intensity: 1.35, distance: 10, flicker: 'subtle' }
     );
 
     return {

@@ -61,8 +61,8 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
 
   const curtainTex = canvasTexture((g) => {
     for (let px = 0; px < 256; px += 4) {
-      const shade = 22 + Math.sin(px / 14) * 12;
-      g.fillStyle = `rgb(${shade + 22},${shade * 0.4},${shade * 0.4})`;
+      const shade = 36 + Math.sin(px / 14) * 14;
+      g.fillStyle = `rgb(${Math.round(shade * 0.92)},${Math.round(shade * 0.94)},${Math.round(shade * 0.88)})`;
       g.fillRect(px, 0, 4, 200 + rand() * 56);
     }
     g.globalCompositeOperation = 'destination-out';
@@ -85,7 +85,6 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
   const rubble: THREE.Matrix4[] = [];
   const links: THREE.Matrix4[] = [];
   const planks: THREE.Matrix4[] = [];
-  const peelMat = new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.96, side: THREE.DoubleSide });
   const candleWaxMat = new THREE.MeshStandardMaterial({ color: '#d9ceb8', roughness: 0.7 });
   const candleFlameMat = new THREE.MeshBasicMaterial({ color: '#ffae42' });
   const candleGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.14, 8);
@@ -172,15 +171,6 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
           pMesh.rotation.z = (rand() - 0.5) * 0.18; // Slightly crooked horror frames
           pMesh.scale.set(0.7, 0.95, 1);
           scene.add(pMesh);
-
-          // Peeling plaster patch nearby (like Image 2)
-          if (i % 2 === 1) {
-            const patch = new THREE.Mesh(plane, peelMat);
-            patch.position.set(a.px + Math.cos(w.rot) * 0.9, floorY + 1.55, a.pz - Math.sin(w.rot) * 0.9);
-            patch.rotation.y = w.rot;
-            patch.scale.set(0.55 + rand() * 0.4, 0.8 + rand() * 0.5, 1);
-            scene.add(patch);
-          }
         } else {
           for (let k = 0; k < 9; k++) {
             place(links, a.px + Math.sin(w.rot) * 0.04, floorY + 2.1 - k * 0.09, a.pz + Math.cos(w.rot) * 0.04, 0, w.rot + (k % 2) * 1.2, 1, 1.4, 1);
@@ -192,11 +182,9 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
         const ox = Math.sin(w.rot) * 0.09, oz = Math.cos(w.rot) * 0.09;
         add(armGeo, ironMat, b.px, floorY + 1.85, b.pz, w.rot);
         add(lampGeo, lampMat, b.px + ox, floorY + 2.02, b.pz + oz, 0);
-        if (i === 0) {
-          const sconceGlow = new THREE.PointLight('#ff9a3c', 0.45, 5.5, 2);
-          sconceGlow.position.set(b.px + ox * 2, floorY + 2.02, b.pz + oz * 2);
-          scene.add(sconceGlow);
-        }
+        const sconceGlow = new THREE.PointLight('#ffbd6e', 1.05, 7.5, 1.6);
+        sconceGlow.position.set(b.px + ox * 2, floorY + 2.02, b.pz + oz * 2);
+        scene.add(sconceGlow);
       }
     });
 
@@ -234,7 +222,7 @@ export function addGothicDetails(scene: THREE.Scene, map: EscapeMapDef, walkable
     candle.position.set(cx, floorY + 0.07, cz);
     const flame = new THREE.Mesh(flameGeo, candleFlameMat);
     flame.position.set(cx, floorY + 0.16, cz);
-    const candleLight = new THREE.PointLight('#ff9f3a', 0.55, 4.2, 2);
+    const candleLight = new THREE.PointLight('#ffbe6a', 0.95, 6.2, 1.6);
     candleLight.position.set(cx, floorY + 0.24, cz);
     scene.add(candle, flame, candleLight);
 

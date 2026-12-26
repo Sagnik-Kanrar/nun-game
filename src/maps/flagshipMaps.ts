@@ -276,7 +276,7 @@ export const FLAGSHIP_MAPS: EscapeMapDef[] = [
       { type: 'point', x: 7.5, y: 2.9, z: -1.0, color: '#ffc882', intensity: 3.4, distance: 9, flicker: 'broken' },
       { type: 'point', x: 0, y: 2.9, z: -8.5, color: '#ffd194', intensity: 2.8, distance: 8, flicker: 'none' },
       { type: 'spot', x: -3.5, y: 2.8, z: -2.2, color: '#7da5e8', intensity: 4.0, distance: 9, target: [-0.5, 0, -1.5] },
-      { type: 'point', x: 7.5, y: -0.9, z: 10.5, color: '#dc2626', intensity: 1.4, distance: 9, flicker: 'emergency_pulse' },
+      { type: 'point', x: 7.5, y: -0.9, z: 10.5, color: '#cfa36e', intensity: 1.5, distance: 11, flicker: 'subtle' },
     ],
     storytelling: [
       { type: 'papers', x: -7.2, y: 0, z: 1.9 },

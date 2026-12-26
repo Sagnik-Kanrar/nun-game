@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AssetManifest, ThemeId } from '../types/map';
+import { buildHauntedWallTextureSet } from './HauntedWallTextures';
 
 export interface PBRTextureBundle {
   albedo: THREE.Texture;
@@ -37,6 +38,9 @@ export class AssetManager {
     if (existing) return existing;
 
     const promise = (async () => {
+      const procedural = buildHauntedWallTextureSet(name, this.maxAnisotropy);
+      if (procedural) return procedural;
+
       const base = `/assets/textures/${name}`;
       const [albedo, normal, roughness, ao] = await Promise.all([
         this.loadTex(`${base}/albedo.png`, true),
@@ -87,10 +91,10 @@ export class AssetManager {
     const mat = new THREE.MeshStandardMaterial({
       map: cloneWithRepeat(bundle.albedo),
       normalMap: cloneWithRepeat(bundle.normal),
-      normalScale: new THREE.Vector2(1.15, 1.15),
+      normalScale: new THREE.Vector2(1.28, 1.28),
       roughnessMap: cloneWithRepeat(bundle.roughness),
       aoMap: cloneWithRepeat(bundle.ao),
-      aoMapIntensity: 0.85,
+      aoMapIntensity: 0.9,
       roughness: 1.0,
       metalness: 0.0,
       ...overrides,
@@ -115,8 +119,9 @@ export class AssetManager {
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-          float macroWave = sin(vMacroWorldPos.x * 0.65) * cos(vMacroWorldPos.z * 0.65) * 0.07 + sin((vMacroWorldPos.x + vMacroWorldPos.y) * 1.3) * 0.04;
-          diffuseColor.rgb *= (0.96 + macroWave);`
+          float macroWave = sin(vMacroWorldPos.x * 0.55) * cos(vMacroWorldPos.z * 0.55) * 0.06 + sin((vMacroWorldPos.x + vMacroWorldPos.y) * 1.1) * 0.03;
+          float dampBase = smoothstep(0.0, 0.95, max(0.0, vMacroWorldPos.y));
+          diffuseColor.rgb *= (0.98 + macroWave) * mix(0.86, 1.0, dampBase);`
         );
     };
     return mat;
@@ -185,28 +190,28 @@ export class AssetManager {
     const data = new Uint8Array(w * h * 4);
     const palettes: Record<ThemeId, { top: number[]; horizon: number[]; bottom: number[]; accent: number[] }> = {
       mansion: {
-        top: [14, 16, 28],
-        horizon: [68, 42, 24],
-        bottom: [18, 12, 9],
-        accent: [255, 185, 105],
+        top: [28, 36, 48],
+        horizon: [68, 76, 82],
+        bottom: [26, 22, 18],
+        accent: [255, 208, 148],
       },
       hospital: {
-        top: [26, 36, 40],
-        horizon: [56, 72, 70],
-        bottom: [16, 20, 20],
-        accent: [190, 235, 255],
+        top: [44, 58, 60],
+        horizon: [86, 106, 102],
+        bottom: [26, 32, 32],
+        accent: [210, 242, 248],
       },
       bunker: {
-        top: [12, 16, 14],
-        horizon: [38, 44, 38],
-        bottom: [10, 12, 11],
-        accent: [230, 85, 50],
+        top: [28, 32, 30],
+        horizon: [64, 68, 60],
+        bottom: [20, 20, 18],
+        accent: [235, 190, 128],
       },
       hotel: {
-        top: [24, 16, 18],
-        horizon: [84, 48, 28],
-        bottom: [20, 10, 10],
-        accent: [255, 205, 130],
+        top: [36, 34, 32],
+        horizon: [92, 74, 52],
+        bottom: [28, 22, 16],
+        accent: [255, 218, 152],
       },
     };
     const pal = palettes[theme];
