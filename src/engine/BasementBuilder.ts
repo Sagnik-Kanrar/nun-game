@@ -233,7 +233,7 @@ export function buildHauntedBasementWing(
         fl.scale.set(1, s, 1);
       });
       ctx.candleLights.forEach((cl, idx) => {
-        cl.intensity = 1.65 + Math.sin(t * 11 + idx * 3.1) * 0.35;
+        cl.intensity = 0.72 + Math.sin(t * 11 + idx * 3.1) * 0.14;
       });
 
       // Pulse pentagram ritual circle

@@ -94,11 +94,11 @@ export async function buildEscapeScene(
 ): Promise<BuiltScene> {
   const scene = new THREE.Scene();
   // Haunted horror lighting: readable atmospheric walls with cool ambient fill + warm local pools
-  const baseFog = new THREE.Color('#040507');
+  const baseFog = new THREE.Color('#0c1118');
   scene.background = baseFog;
-  scene.fog = new THREE.FogExp2(baseFog.getHex(), THREE.MathUtils.clamp(map.fogDensity * 1.15, 0.045, 0.068));
+  scene.fog = new THREE.FogExp2(baseFog.getHex(), THREE.MathUtils.clamp(map.fogDensity * 0.85, 0.028, 0.048));
   scene.environment = assets.getThemeEnvironment(renderer, map.theme);
-  scene.environmentIntensity = 0.06;
+  scene.environmentIntensity = 0.09;
 
   // Dark nocturnal sky dome visible through moonlit windows
   const skyGeo = new THREE.SphereGeometry(65, 24, 16);
@@ -134,7 +134,10 @@ export async function buildEscapeScene(
   });
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-  const hemi = new THREE.HemisphereLight('#1a2230', '#060506', 0.075);
+  const ambient = new THREE.AmbientLight('#364458', 0.16);
+  scene.add(ambient);
+
+  const hemi = new THREE.HemisphereLight('#2c3a4f', '#0d1015', 0.16);
   scene.add(hemi);
 
   const colliders: AABB2D[] = [];

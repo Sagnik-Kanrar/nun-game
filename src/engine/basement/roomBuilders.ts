@@ -518,10 +518,10 @@ export function buildExperimentRoom(ctx: BasementBuildContext): void {
   );
   fTube.position.set(9.4, FY + 3.22, -6.0);
   scene.add(fTube);
-  const labLight = new THREE.PointLight('#a6e6de', 2.8, 12, 1.35);
+  const labLight = new THREE.PointLight('#a6e6de', 1.15, 11, 1.45);
   labLight.position.set(9.4, FY + 2.9, -6.0);
   scene.add(labLight);
-  powerLights.push({ light: labLight, baseIntensity: 2.8, circuit: 'hospital', flicker: 'broken', phase: 5.2 });
+  powerLights.push({ light: labLight, baseIntensity: 1.15, circuit: 'hospital', flicker: 'broken', phase: 5.2 });
 
   // 3 Medical Records puzzle scattered around Experiment Room
   const recordCoords: Array<[number, number, number, string]> = [
@@ -1212,10 +1212,10 @@ export function buildFinalChamber(
   pentMesh.position.set(0, FY + 0.014, -16.4);
   scene.add(pentMesh);
 
-  const ritualGlow = new THREE.PointLight('#c9362c', 2.4, 11, 1.4);
+  const ritualGlow = new THREE.PointLight('#c9362c', 1.0, 9.5, 1.5);
   ritualGlow.position.set(0, FY + 0.55, -16.4);
   scene.add(ritualGlow);
-  powerLights.push({ light: ritualGlow, baseIntensity: 2.4, circuit: 'cursed', flicker: 'subtle', phase: 0 });
+  powerLights.push({ light: ritualGlow, baseIntensity: 1.0, circuit: 'cursed', flicker: 'subtle', phase: 0 });
 
   // Ancient Stone Altar + Open Grimoire + Hidden Compartment Mechanism
   const altar = new THREE.Group();
@@ -1320,7 +1320,7 @@ export function buildFinalChamber(
     scene.add(body, body2, fl);
     ctx.candleFlames.push(fl);
     if (idx % 3 === 0) {
-      const cl = new THREE.PointLight('#ffbb62', 1.8, 7.5, 1.5);
+      const cl = new THREE.PointLight('#e8a85a', 0.85, 6.8, 1.6);
       cl.position.set(cx, FY + ch + 0.16, cz);
       scene.add(cl);
       ctx.candleLights.push(cl);
@@ -1352,7 +1352,7 @@ export function buildFinalChamber(
   moonCone.position.set(0, FY + 2.25, -16.8);
   scene.add(moonCone);
 
-  const cursedSpot = new THREE.SpotLight('#8fb4ea', 5.2, 16, Math.PI / 4, 0.6, 1.2);
+  const cursedSpot = new THREE.SpotLight('#8fb4ea', 1.8, 15, Math.PI / 3.6, 0.9, 1.3);
   cursedSpot.position.set(0, FY + 4.4, -16.8);
   cursedSpot.target.position.set(0, FY, -17.2);
   scene.add(cursedSpot, cursedSpot.target);

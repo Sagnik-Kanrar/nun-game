@@ -77,7 +77,7 @@ export function buildHauntedSecondFloor(
         fl.scale.set(1, s, 1);
       });
       ctx.candleLights.forEach((cl, idx) => {
-        cl.intensity = 1.6 + Math.sin(t * 10 + idx * 2.9) * 0.28;
+        cl.intensity = 0.68 + Math.sin(t * 10 + idx * 2.9) * 0.12;
       });
 
       // Animate rocking cradle & swaying chapel incense censer

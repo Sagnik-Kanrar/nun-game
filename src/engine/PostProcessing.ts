@@ -12,10 +12,10 @@ const CinematicGradeShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
-    uVignette: { value: 0.24 },
-    uGrain: { value: 0.018 },
-    uContrast: { value: 1.03 },
-    uSaturation: { value: 0.96 },
+    uVignette: { value: 0.20 },
+    uGrain: { value: 0.015 },
+    uContrast: { value: 1.0 },
+    uSaturation: { value: 0.94 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -82,9 +82,9 @@ export class PostProcessingPipeline {
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(size.x, size.y),
-      0.36,
-      0.55,
-      0.78
+      0.14,
+      0.42,
+      0.92
     );
     this.gradePass = new ShaderPass(CinematicGradeShader);
     this.outputPass = new OutputPass();
@@ -111,7 +111,7 @@ export class PostProcessingPipeline {
       this.ssaoPass.enabled = false;
       this.bloomEnabled = true;
       this.bloomPass.enabled = true;
-      this.bloomPass.strength = 0.34;
+      this.bloomPass.strength = 0.14;
       this.gradePass.enabled = true;
     } else if (tier === 'medium') {
       this.renderer.setPixelRatio(1);
@@ -120,7 +120,7 @@ export class PostProcessingPipeline {
       this.ssaoPass.enabled = false;
       this.bloomEnabled = true;
       this.bloomPass.enabled = true;
-      this.bloomPass.strength = 0.26;
+      this.bloomPass.strength = 0.10;
       this.gradePass.enabled = true;
     } else {
       this.renderer.setPixelRatio(1);

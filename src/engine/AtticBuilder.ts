@@ -953,8 +953,8 @@ export function buildHauntedAttic(
   addMoonWindow(-4.84, FY + 1.78, -9.8, Math.PI / 2, 0.72, 0.86, [3.8, -1.7, 1.0]);
   addMoonWindow(-16.84, FY + 1.85, -8.0, Math.PI / 2, 0.62, 0.68, [2.8, -1.75, 0.2]);
 
-  // Crisp cold moonlight SpotLight through the north gable window (1 shadow caster for dramatic beam shadows)
-  const atticMoonSpot = new THREE.SpotLight('#8bb8ff', 4.6, 16, Math.PI / 5.2, 0.6, 1.25);
+  // Soft cold moonlight SpotLight through the north gable window (1 shadow caster for gentle beam shadows)
+  const atticMoonSpot = new THREE.SpotLight('#8bb8ff', 1.8, 16, Math.PI / 4.4, 0.88, 1.35);
   atticMoonSpot.position.set(0, FY + 3.35, -11.4);
   atticMoonSpot.target.position.set(-0.9, FY, -7.2);
   atticMoonSpot.castShadow = true;
@@ -962,15 +962,15 @@ export function buildHauntedAttic(
   atticMoonSpot.shadow.bias = -0.0008;
   scene.add(atticMoonSpot, atticMoonSpot.target);
 
-  // Soft cold moonlight fill in the secret room
-  const secretMoon = new THREE.PointLight('#7ea8e8', 1.45, 7.5, 1.5);
+  // Faint cold moonlight fill in the secret room
+  const secretMoon = new THREE.PointLight('#7ea8e8', 0.78, 7.5, 1.55);
   secretMoon.position.set(-15.5, FY + 1.9, -8.0);
   scene.add(secretMoon);
 
   // Occasional flickering caged attic bulb lamps (dim, tied into whole-house generator circuit)
-  addCagedBulb(0, FY + 4.45, -8.0, 1.25, 1.35, 1.4);
-  addCagedBulb(-8.3, FY + 3.3, -8.0, 0.72, 0.95, 4.7);
-  addCagedBulb(-14.5, FY + 3.55, -8.0, 0.8, 0.7, 7.1);
+  addCagedBulb(0, FY + 4.45, -8.0, 0.65, 1.35, 1.4);
+  addCagedBulb(-8.3, FY + 3.3, -8.0, 0.42, 0.95, 4.7);
+  addCagedBulb(-14.5, FY + 3.55, -8.0, 0.48, 0.7, 7.1);
 
   // ==================================================================
   // 3. MAIN ATTIC LOFT PROPS & PUZZLE INTERACTIONS
@@ -1494,7 +1494,7 @@ export function buildHauntedAttic(
 
       // Dying oil lantern flicker
       for (let i = 0; i < candleLights.length; i++) {
-        candleLights[i].intensity = 1.25 + Math.sin(t * 9.5 + i * 2.1) * 0.25 + Math.sin(t * 23) * 0.08;
+        candleLights[i].intensity = 0.58 + Math.sin(t * 9.5 + i * 2.1) * 0.12 + Math.sin(t * 23) * 0.04;
       }
       for (let i = 0; i < candleFlames.length; i++) {
         candleFlames[i].scale.y = 0.85 + Math.sin(t * 14 + i) * 0.18;

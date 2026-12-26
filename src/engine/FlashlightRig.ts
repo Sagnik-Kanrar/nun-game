@@ -7,8 +7,8 @@ import { LanternModel } from './lantern/LanternModel';
 import { PlayerHand } from './lantern/PlayerHand';
 
 /**
- * First-person realistic right human hand physically holding an antique brass
- * kerosene lantern. Replaces the old flashlight tube while preserving the
+ * First-person realistic left human hand physically holding an antique copper
+ * candle lantern. Replaces the old flashlight tube while preserving the
  * exact FlashlightRig public API used by FirstPersonController.
  */
 export class FlashlightRig {
@@ -31,9 +31,9 @@ export class FlashlightRig {
   constructor(camera: THREE.PerspectiveCamera) {
     this.camera = camera;
     this.root = new THREE.Group();
-    this.root.position.set(0.28, -0.11, -0.44);
+    this.root.position.set(-0.11, 0.14, -0.42);
 
-    // 1. Anatomically sculpted human right arm, wristwatch, knit sleeve & gripping fingers
+    // 1. Anatomically sculpted human left arm, gold wristwatch, cream knit cuff & gripping fingers
     this.hand = new PlayerHand();
     this.root.add(this.hand.group);
 
@@ -41,7 +41,7 @@ export class FlashlightRig {
     this.lanternPivot = new THREE.Group();
     this.hand.gripAnchor.add(this.lanternPivot);
 
-    // 3. Vintage brass & rusted-copper kerosene hurricane lantern with dirty glass globe
+    // 3. Tall antique copper hurricane candle lantern with dripping wax candle & wire guards
     this.lantern = new LanternModel();
     this.lanternPivot.add(this.lantern.group);
 
@@ -98,8 +98,8 @@ export class FlashlightRig {
       this.lantern.flameOuter.rotation.z = fuel.flameSwayX;
       this.lantern.flameInner.scale.set(1, fuel.flameScaleY * 0.96, 1);
       this.lantern.flameInner.rotation.z = fuel.flameSwayX * 0.6;
-      this.lantern.glassMat.emissive.set(fuel.lowFuel ? '#5c2006' : '#64300a');
-      this.lantern.glassMat.emissiveIntensity = 0.24 * fuel.flickerMul;
+      this.lantern.glassMat.emissive.set(fuel.lowFuel ? '#3d1605' : '#452208');
+      this.lantern.glassMat.emissiveIntensity = 0.065 * fuel.flickerMul;
     } else {
       this.lantern.glassMat.emissive.set('#000000');
       this.lantern.glassMat.emissiveIntensity = 0;

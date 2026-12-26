@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Spring-damped procedural first-person animation controller for the rigged
- * 3D right arm and hanging antique oil lantern:
+ * 3D left arm and hanging antique copper candle lantern:
  * - Idle breathing bob (accelerates with fear)
  * - Gentle walking swing & faster running sway
  * - Fine high-frequency hand trembling when the Evil Nun is nearby
@@ -17,7 +17,7 @@ export class LanternAnimation {
   private pendVelX = 0;
   private lastCamQuat = new THREE.Quaternion();
   private hasLastQuat = false;
-  private basePos = new THREE.Vector3(0.28, -0.11, -0.44);
+  private basePos = new THREE.Vector3(-0.11, 0.14, -0.42);
 
   update(
     dt: number,

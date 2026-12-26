@@ -384,10 +384,10 @@ export function buildMedicalRoom(ctx: SecondFloorBuildContext): void {
   );
   fluorTube.position.set(-9.0, FY + 3.17, -3.0);
   scene.add(fluorHousing, fluorTube);
-  const medLight = new THREE.PointLight('#b4e8e2', 2.45, 10.5, 1.35);
+  const medLight = new THREE.PointLight('#a8d8d2', 1.05, 9.5, 1.45);
   medLight.position.set(-9.0, FY + 2.85, -3.0);
   scene.add(medLight);
-  ctx.powerLights.push({ light: medLight, baseIntensity: 2.45, circuit: 'house', flicker: 'broken', phase: 4.1 });
+  ctx.powerLights.push({ light: medLight, baseIntensity: 1.05, circuit: 'house', flicker: 'broken', phase: 4.1 });
 
   // IV drip stand beside exam table
   const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 1.78, 8), mats.chrome);
@@ -1093,10 +1093,10 @@ export function buildNunSecretRoom(ctx: SecondFloorBuildContext): { unsealSecret
   );
   hallBulb.position.set(0, FY + 3.12, -11.0);
   scene.add(hallBulb);
-  const hallLight = new THREE.PointLight('#ffd28c', 2.8, 12, 1.35);
+  const hallLight = new THREE.PointLight('#e8bd7e', 1.05, 10.5, 1.45);
   hallLight.position.set(0, FY + 2.95, -11.0);
   scene.add(hallLight);
-  ctx.powerLights.push({ light: hallLight, baseIntensity: 2.8, circuit: 'house', flicker: 'broken', phase: 2.8 });
+  ctx.powerLights.push({ light: hallLight, baseIntensity: 1.05, circuit: 'house', flicker: 'broken', phase: 2.8 });
 
   // ------------------------------------------------------------------
   // EVIL NUN'S CONCEALED SECRET ROOM ALCOVE (x: -4.85..-1.25, z: -14.85..-12.2)
@@ -1137,7 +1137,7 @@ export function buildNunSecretRoom(ctx: SecondFloorBuildContext): { unsealSecret
   scene.add(crossV, crossH);
 
   // Sinister crimson ambient glow inside the concealed room
-  const secretLight = new THREE.PointLight('#d9382e', 1.55, 6.2, 1.5);
+  const secretLight = new THREE.PointLight('#c43228', 0.85, 5.8, 1.55);
   secretLight.position.set(-3.05, FY + 2.2, -13.6);
   scene.add(secretLight);
 
